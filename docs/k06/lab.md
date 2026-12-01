@@ -526,7 +526,7 @@ Enne käsku mõtle läbi: mitu ressurssi kustutatakse?
 ```bash
 tofu -chdir=k06-aws destroy
 aws ec2 delete-key-pair --key-name control
-bash cloud/aws-leftovers.sh | tee k06-aws/logid/koristus.txt
+bash cloud/aws-leftovers.sh -r eu-north-1 | tee k06-aws/logid/koristus.txt
 ```
 
 ??? success "Oodatav tulemus"

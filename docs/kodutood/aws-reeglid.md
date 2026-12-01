@@ -91,5 +91,6 @@ aws configure get region             # eu-north-1
 | brauser või `curl` timeout, SSH töötab | SG-s pole teenuse porti sinu IP-le | lisa reegel |
 | masin või muu ressurss on `us-east-1`-s | konsoolis oli valitud vale regioon | kustuta seal, `aws-leftovers.sh` vaatab ka seda regiooni |
 | `aws-leftovers.sh` väljumiskood 2 | päring ebaõnnestus (õigused, võrk) | vaata `VIGA` rida, käivita uuesti |
+| `us-east-1` all on ainult `VIGA` read ja `service control policy` | Free plani konto ei luba seda regiooni, seal ei saa ka midagi luua | käivita `bash cloud/aws-leftovers.sh -r eu-north-1` või uuenda skript starterist |
 
 *Tabel 4. Kõigi kodutööde ühine veaotsing.*
