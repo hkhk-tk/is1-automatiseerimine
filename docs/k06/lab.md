@@ -472,6 +472,14 @@ tofu apply
 
     Sama nimega võti on juba olemas. Kustuta see: `aws ec2 delete-key-pair --key-name k06-control`.
 
+??? question "Kontrolli ennast"
+
+    Ava kõrvale oma 4. kohtumise `k04-tofu/01-alused/main.tf`. Mis on mõlemas failis sama ja mis vahetus?
+
+    ??? success "Vastus"
+
+        Sama on plokkide ülesehitus (`terraform`, `provider`, `data`, `resource`, `output`) ja töökäik `init`, `plan`, `apply`, `destroy`. Vahetusid provider (`bpg/proxmox` → `hashicorp/aws`), ressursside tüübid ja nende argumendid, malli otsimise andmeallikas ning sisselogimise viis.
+
 ### 4.3 Teine plaan, SSH ja leht
 
 ```bash
@@ -746,6 +754,42 @@ Tulemuse näed mõne minuti pärast Classroom 50-s.
 
     State on praegu control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi. Tee S3 bucket ja vii state sinna: [OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/). Bucket'i hoidmine on peaaegu tasuta.
 
-??? example "5 · Kubernetes AWS-is"
+??? example "5 · Töövoog ehitab image'i ise"
+
+    3\. kohtumisel ehitasid web-image'i käsuga `docker build` ja lükkasid selle Harborisse käsuga `docker push`. Pane sama töö GitHub Actionsi: iga push kausta `k03-docker/web` ehitab image'i ja paneb selle GitHubi registry'sse `ghcr.io`. Harborisse GitHubi runner ei pääse, sest see on kooli sisevõrgus.
+
+    Fail `.github/workflows/k03-image.yml`:
+
+    ```yaml
+    name: K3 image
+
+    on:
+      push:
+        paths:
+          - "k03-docker/web/**"
+
+    jobs:
+      image:
+        runs-on: ubuntu-latest
+        permissions:
+          contents: read
+          packages: write
+        steps:
+          - uses: actions/checkout@v5
+          - uses: docker/login-action@v3
+            with:
+              registry: ghcr.io
+              username: ${{ github.actor }}
+              password: ${{ secrets.GITHUB_TOKEN }}
+          - uses: docker/build-push-action@v6
+            with:
+              context: k03-docker/web
+              push: true
+              tags: ghcr.io/${{ github.repository }}/web:${{ github.sha }}
+    ```
+
+    `GITHUB_TOKEN` on saladus, mille GitHub annab igale käivitusele ise ja mis aegub koos käivitusega. Silt on commit'i räsi, mitte `latest`, nii et iga versiooni saab üles leida. Image'i näed repositooriumi lehel **Packages** all. Täpsemalt: [image'i avaldamine GitHub Actionsiga](https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions).
+
+??? example "6 · Kubernetes AWS-is"
 
     5. kohtumise YAML-failid töötavad ka AWS-i Kubernetese teenuses EKS: [HashiCorpi EKS-i õpetus](https://developer.hashicorp.com/terraform/tutorials/kubernetes/eks). EKS-i juhtimise osa maksab umbes 10 senti tunnis ka tühjana ja õpetuse võrk teeb tasulise NAT gateway. Kustuta kõik kohe pärast proovimist ja käivita koristusskript.

@@ -1,140 +1,180 @@
 ---
 tags:
-  - AWS
+  - OpenTofu
   - Pilv
-  - Turvalisus
+  - GitHub Actions
 ---
 
-# Loeng: AWS, pilve turvalisus ja GitHub Actions
+# Loeng: sama kood igas keskkonnas ja automaatne kontroll
 
-4\. kohtumisel lõi OpenTofu virtuaalmasinad kooli Proxmoxis, mille riistvara ja võrgu eest hoolitseb kool. Täna vaatad, kuidas sama töö käib pilves, kus riistvara on teenusepakkuja oma ja sina maksad kasutatud aja eest. Teine osa loengust on turvalisus: kuidas kaitsta kontot, kust kõik ressursid on kättesaadavad. Lõpus vaatad, kuidas GitHub kontrollib koodi iga push'i järel ise.
+4\. kohtumisel lõi OpenTofu virtuaalmasinad kooli Proxmoxis. Täna kasutad sama koodi ja sama töökäiku teises keskkonnas, AWS-i pilves. Näed, mis vahetub ja mis jääb samaks. Teises osas paned GitHubi koodi iga muudatuse järel ise kontrollima.
+
+AWS ja GitHub on tänased näited. Sama mõte kehtib Azure'i, Google Cloudi, VMware'i ja GitLabi kohta.
 
 ??? abstract "Õpiväljundid"
 
     Pärast loengut ja praktikumi oskad:
 
-    - selgitada, mida pilv annab ja mille eest vastutab teenusepakkuja ning mille eest klient;
-    - nimetada AWS-i põhiteenused ja leida neile vaste kooli laboris;
-    - selgitada, kuidas pilves kulu tekib ja kuidas seda kontrolli all hoida;
-    - selgitada root-kasutaja, IAM-kasutaja, rolli ja ajutise sessiooni erinevust;
-    - selgitada, mis on SSO ja miks ettevõtted haldavad kasutajaid ühes kohas;
-    - võrrelda konsooli, CLI ja OpenTofu kasutamist AWS-i haldamisel;
-    - selgitada GitHub Actionsi töövoo osi: sündmus, töö, samm, runner ja saladus.
+    - selgitada, mida annab see, et sama kood töötab eri platvormidel, ja mis provideri vahetusel muutub;
+    - selgitada, miks koodiga loodud taristut saab korrata ja jääkideta kustutada, aga käsitsi loodut mitte;
+    - selgitada, miks masin peab olema pärast loomist kohe valmis, ilma et keegi sinna sisse logiks;
+    - selgitada, kuidas automaatika saab õigused ilma püsiva võtmeta;
+    - selgitada, miks koristus on pilves automaatika osa;
+    - selgitada, mida annab automaatne kontroll iga muudatuse järel, ja nimetada töövoo osad.
 
-## 1. Pilv ja AWS
+## 1. Üks kood, mitu platvormi
 
-**Mis see on.** **Pilv** tähendab, et serverid, kettad ja võrk on teenusepakkuja andmekeskuses ja sina tellid neid API kaudu minutitega. Maksad selle eest, mida kasutad, ja kui masinat enam vaja pole, kustutad selle. **AWS** (Amazon Web Services) on suurim pilveteenuse pakkuja, teised suured on Microsoft Azure ja Google Cloud.
+**Mis see on.** OpenTofu ei tea ise midagi Proxmoxist ega AWS-ist. Platvormiga räägib **provider**, mis tõlgib koodi ressursid selle platvormi API päringuteks. 4. kohtumisel oli provider `bpg/proxmox`, täna on `hashicorp/aws`. Keel, töökäik `init → plan → apply → destroy` ja state jäävad samaks.
 
-**Mis oli enne.** Ettevõte ostis serverid ise, pani need oma serveriruumi ja hoolitses voolu, jahutuse, võrgu ja varuosade eest. Uue serveri saamine võttis nädalaid: tellimus, tarne, paigaldus. Hiljem tulid virtualiseerimine ja Proxmoxi või VMware'i taoline platvorm, kus uus virtuaalmasin tekib minutitega, aga riistvara on endiselt sinu oma.
+**Mis oli enne.** Igal platvormil oli oma tööriist: Proxmoxi veebiliides, VMware'i PowerCLI skriptid, AWS-i konsool. Iga tööriista jaoks oli vaja eraldi oskust ja iga platvormi seadistus oli eri kujul kirjas, kui üldse.
 
-**Mis on praegu.** AWS alustas 2006. aastal salvestusteenusega S3 ja virtuaalmasinate teenusega EC2. Praegu on AWS-il üle 200 teenuse ja andmekeskused paljudes riikides. Enamik ettevõtteid kasutab segamini oma serveriruumi ja pilve. Kõike saab hallata API kaudu, nii et käsurida ja kood on pilves sama tähtsad kui laboris.
+**Mis on praegu.** Provider on olemas peaaegu igale platvormile, millel on API: pilved, virtualiseerimine, DNS, tulemüürid ja ka GitHub ise. Need on [OpenTofu registris](https://search.opentofu.org/providers). Ühe oskusega saad hallata mitut keskkonda ja muudatust saab enne käivitamist üle vaadata.
 
-**Kuhu see läheb.** Üha vähem hallatakse virtuaalmasinaid ise. Ettevõtted kasutavad hallatud teenuseid, näiteks andmebaase ja Kubernetest, kus pakkuja hoolitseb uuenduste ja varunduse eest. Infrastruktuuri kirjeldatakse koodina ja muudatused käivad läbi konveieri, nagu kursusel.
+**Kuhu see läheb.** Ettevõttes on tavaliselt oma serveriruum ja üks või mitu pilve korraga. Sama kood ja sama konveier haldavad neid kõiki ning platvormi vahetamine ei tähenda uue tööriista õppimist.
 
-Pilves jagatakse vastutus kaheks. AWS vastutab pilve enda eest: hooned, riistvara, võrk ja virtualiseerimine. Klient vastutab selle eest, mis ta pilve paneb: kasutajad ja õigused, tulemüüri reeglid, operatsioonisüsteemi uuendused ja andmed. AWS nimetab seda [jagatud vastutuse mudeliks](https://aws.amazon.com/compliance/shared-responsibility-model/). Enamik pilve turvaintsidente tuleb kliendi poolelt: avatud port, lekkinud võti või avalik andmekaust.
+<figure markdown="span">
+  ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
+  <figcaption>Joonis 6.1. Sama töökäik mis 4. kohtumisel, ainult provider saadab päringud AWS-i (Talvik, 2026).</figcaption>
+</figure>
 
-??? question "Kontrolli ennast"
+Võrdle 4. kohtumise koodi tänasega:
 
-    EC2 masinas on Ubuntu, mida pole pool aastat uuendatud, ja sellest leitakse turvaauk. Kes vastutab?
+| | 4. kohtumine, Proxmox | 6. kohtumine, AWS |
+|---|---|---|
+| provider | `bpg/proxmox` | `hashicorp/aws` |
+| kuhu ühendub | `PROXMOX_VE_ENDPOINT` ja token | `region` ja sisselogimise profiil |
+| mall | `data "proxmox_virtual_environment_vms"` | `data "aws_ssm_parameter"` (Ubuntu AMI) |
+| masin | `resource "proxmox_virtual_environment_vm"` | `resource "aws_instance"` |
+| masina esimene käivitus | cloud-init | `user_data`, mida käivitab sama cloud-init |
+| töökäik | `init`, `plan`, `apply`, `destroy` | sama |
+
+*Tabel 6.1. Mis provideri vahetusel muutub.*
+
+**Ressurss** (`resource`) on asi, mille OpenTofu loob ja kustutab. **Andmeallikas** (`data`) loeb platvormilt olemasolevat infot, näiteks uusima Ubuntu malli numbri, ja midagi ei loo. Seepärast ei ole AMI number koodis kirjas: see vananeb ja on igas regioonis eri.
+
+Ühes koodis võib olla mitu providerit korraga. Näiteks loob `hashicorp/aws` masina ja `hashicorp/local` kirjutab selle IP-aadressi Ansible'i inventory faili, nagu tegid 4. kohtumisel. Sama koodiga saab luua masina, panna DNS-kirje ja käivitada konteineri: iga osa jaoks on oma provider, töökäik on üks.
+
+??? question "Leia viga: näide internetist"
+
+    [Üks Terraformi õpetus](https://faun.pub/deploying-a-docker-image-to-an-ecs-cluster-using-terraform-8aa86e91eeaa) paneb Dockeri konteineri AWS-i konteineriteenusesse ECS. Koodis on kaks providerit:
+
+    ```hcl
+    provider "aws" {
+      region  = "us-east-1"
+      profile = "default"
+    }
+    provider "docker" {}
+
+    resource "aws_subnet" "public_subnet_1" {
+      availability_zone = "us-east-1a"
+    }
+    resource "aws_subnet" "public_subnet_2" {
+      availability_zone = "us-east-1a"
+    }
+    resource "docker_image" "centos" {
+      name = "centos:latest"
+    }
+    ```
+
+    Koodis on vähemalt kolm viga. Leia need.
 
     ??? success "Vastus"
 
-        Klient. AWS vastutab riistvara ja virtualiseerimise eest, aga masinas töötava operatsioonisüsteemi uuendamine on kliendi töö. Hallatud teenuse, näiteks andmebaasiteenuse RDS puhul uuendab operatsioonisüsteemi AWS.
+        - **Kaks alamvõrku on samas käideldavustsoonis** `us-east-1a`. Kahe alamvõrgu mõte on, et rakendus töötab ka ühe andmekeskuse rikke ajal. Selleks peavad need olema eri tsoonides.
+        - **`centos:latest`**: silt `latest` muutub ajas ja CentOS Linuxi tugi on lõppenud. Kasuta kindlat versiooni, nagu 3. kohtumisel.
+        - **`docker_image` laadib image'i sinu masinasse**, mitte AWS-i. ECS võtab image'i registry'st, näiteks AWS-i ECR-ist, nii et see ressurss ei aita konteinerit pilves käivitada.
+        - **Regioon on Ameerikas** ja profiil on koodi kirjutatud. Profiili nimi kuulub keskkonnamuutujasse `AWS_PROFILE`, sest igaühel on see eri.
 
-## 2. Regioonid ja põhiteenused
+??? info "AWS-i mõisted, mida praktikum kasutab"
 
-AWS-i andmekeskused on jagatud **regioonideks**, näiteks `eu-north-1` Stockholmis ja `eu-central-1` Frankfurdis. Iga regioon on eraldi: ühes regioonis loodud masinat teises regioonis ei näe. Regioonis on mitu **käideldavustsooni** (availability zone), mis on eraldi hoonetes ja vooluvõrkudes. Kui rakendus peab töötama ka ühe andmekeskuse rikke ajal, pannakse selle masinad kahte tsooni. Regioonide loetelu on [AWS-i dokumentatsioonis](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
-
-Regiooni valikul on kolm põhjust: kaugus kasutajatest, hind ja seadused. Euroopa isikuandmeid hoitakse tavaliselt Euroopa regioonis. Kursusel kasutad Stockholmi regiooni, sest see on lähedal ja seal on kõik vajalikud teenused.
-
-??? note "Tabel 6.1. AWS-i põhiteenused ja vaste laboris"
-
-    | Teenus | Mis see on | Vaste kooli laboris |
+    | Mõiste | Mis see on | Vaste kooli laboris |
     |---|---|---|
-    | **EC2** | virtuaalmasinad | Proxmoxi VM |
-    | **AMI** | operatsioonisüsteemi mall | Proxmoxi mall, näiteks UbuntuServer |
-    | **VPC** | sinu privaatvõrk pilves | laborivõrk 192.168.124.0/23 |
-    | **Security group** | masina tulemüür | `ufw` masinas |
-    | **S3** | failide hoidla, failid on objektid | võrguketas |
-    | **IAM** | kasutajad, rollid ja õigused | Proxmoxi kasutajad ja tokenid |
-    | **EKS** | hallatud Kubernetes | k3s control'is |
-    | **ECR** | image'ite registry | Harbor |
+    | regioon | andmekeskuste rühm ühes linnas, kursusel `eu-north-1` (Stockholm) | Proxmoxi klaster |
+    | **EC2** | virtuaalmasinate teenus, üks masin on *instance* | Proxmoxi VM |
+    | **AMI** | operatsioonisüsteemi mall | Proxmoxi mall |
+    | instance type | masina suurus, näiteks `t3.micro` (2 vCPU, 1 GB) | CPU ja mälu seadistus |
+    | **security group** | masina tulemüür, vaikimisi on kõik sissetulev keelatud | `ufw` masinas |
+    | võtmepaar | avalik SSH-võti, mille AWS paneb masinasse | cloud-init `ssh_keys` |
 
-Iga uus AWS-i konto saab igasse regiooni valmis **vaikimisi VPC**, kus masinad saavad avaliku IP-aadressi. Praktikumis kasutad seda. Tootmises tehakse oma VPC, kus andmebaasid on privaatvõrgus ja internetist ei paista.
+    Regiooni ressursid on eraldi: Stockholmis loodud masinat Frankfurdi regioonis ei näe. Kõik teenused: [AWS-i ülevaade](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html).
 
-## 3. Kulu
+??? question "Kontrolli ennast"
 
-Pilves maksad iga tunni või sekundi eest, kui ressurss olemas on, ka siis, kui seda ei kasutata. Unustatud masin töötab nädalaid ja arve kasvab vaikselt. Seepärast on pilves kaks harjumust: iga ressurss saab sildi, mille järgi selle üles leiab, ja töö lõpus kustutatakse kõik, mida enam vaja pole.
+    Ettevõte kolib ühe rakenduse Proxmoxist AWS-i. Mida peab OpenTofu koodis muutma?
 
-??? note "Tabel 6.2. Mis maksab ja kui palju"
+    - A. Kogu koodi, sest AWS-il on oma keel.
+    - B. Provideri ja ressursside tüübid, töökäik jääb samaks.
+    - C. Mitte midagi, OpenTofu leiab platvormi ise.
 
-    | Ressurss | Umbes tunnis | Märkus |
-    |---|---:|---|
-    | t3.micro masin | 1,1 senti | maksab ka siis, kui seda ei kasutata |
-    | avalik IPv4-aadress | 0,5 senti | iga aadress eraldi |
-    | NAT gateway | 4,6 senti ja andmed | kõige sagedasem üllatus arvel |
-    | EKS klaster | 10 senti | ainult juhtimise osa, masinad lisaks |
+    ??? success "Vastus"
 
-    Hinnad on Stockholmi regioonis. Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
+        B. Keel ja töökäik on samad, aga iga platvormi ressursil on oma nimi ja argumendid, sest platvormid on erinevad.
 
-Uus konto saab valida **Free plani**: kuni 200 dollarit krediiti kuueks kuuks. Free planil kaardilt raha ei võeta. Kui krediit või aeg saab otsa, konto suletakse. Tasuline plaan algab alles siis, kui ise **Upgrade plan** valid. Täpsemalt: [AWS-i Free plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) ja kursuse [AWS-i reeglid](../kodutood/aws-reeglid.md).
+## 2. Kood mäletab, mida ta lõi
 
-**Eelarvehäire** (AWS Budgets) saadab e-kirja, kui kulu ületab piiri. Häire ei peata midagi, see ainult teatab. Seepärast on see vajalik ka Free planil: kiri ütleb, et midagi jäi tööle.
+Masina saab luua ka AWS-i käsurea tööriistaga: `aws ec2 run-instances`. Käsk teeb ühe toimingu ega tea, mis kontol juba olemas on. Kui käivitad sama käsu teist korda, tekib teine masin. Masina ID pead ise üles kirjutama, sest ilma selleta ei saa masinat kustutada.
 
-## 4. Kasutajad ja õigused
+OpenTofu kirjeldab **soovitud olekut** ja hoiab state'is meeles, mida ta lõi. Teine `apply` võrdleb koodi state'i ja tegeliku olukorraga ning ütleb `No changes`. Kood on **idempotentne**: korduv käivitus ei muuda midagi, kui muuta pole vaja.
 
-### Root ja IAM
+OpenTofu teab ka, mis millest sõltub. Masina koodis on viide `aws_security_group.web.id`, seega luuakse kõigepealt tulemüür ja siis masin. `destroy` kustutab vastupidises järjekorras. Käsitsi pead järjekorda ise teadma. Kui proovid kustutada tulemüüri, mida masin veel kasutab, vastab AWS veaga `DependencyViolation`.
 
-Konto loomisel tekib **root-kasutaja**: e-posti aadress ja parool. Root saab teha kõike, ka konto sulgeda, ja tema õigusi ei saa piirata. AWS soovitab rooti kasutada ainult arvete ja konto seadete jaoks ning kaitsta seda kahe-etapilise sisselogimisega (**MFA**). Vaata [root-kasutaja soovitusi](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html).
+| | Käsk (`aws` CLI) | Kood (OpenTofu) |
+|---|---|---|
+| teine käivitus | teeb teise masina | `No changes` |
+| mis on loodud | pead ise meeles pidama | state'is kirjas |
+| järjekord | pead ise teadma | viidetest |
+| kustutamine | iga ressurss eraldi, õiges järjekorras | üks `destroy` |
 
-Igapäevaseks tööks on **IAM** (Identity and Access Management). IAM-is on kolm põhimõistet:
+*Tabel 6.2. Mida annab kood käskude ees.*
 
-- **Kasutaja** on inimene või programm, kellel on parool või võti.
-- **Poliitika** on JSON-dokument, mis ütleb, milliseid toiminguid tohib teha ja milliste ressurssidega. Näiteks `AdministratorAccess` lubab kõike, `AmazonEC2ReadOnlyAccess` ainult EC2 vaatamist.
-- **Roll** on õiguste komplekt, mida keegi saab ajutiselt kasutada. Rollil pole parooli ega püsivat võtit. Näiteks EC2 masin saab rolli kaudu õiguse lugeda S3-st faile, ilma et masinasse peaks võtit kirjutama.
+??? question "Kontrolli ennast"
 
-**Vähimate õiguste põhimõte** tähendab, et igal kasutajal ja programmil on ainult need õigused, mida ta oma tööks vajab. Kursusel töötad rolliga `AccountFullAccessRole`, millel on peaaegu kõik õigused, sest õpid kõiki teenuseid. Tootmises on konveieril ainult nende teenuste õigused, mida see kasutab. AWS-i soovitused on lehel [IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
+    Käivitasid skripti, milles on `aws ec2 run-instances`, kaks korda. Mitu masinat töötab?
 
-### Püsiv võti ja ajutine sessioon
+    - A. Üks, AWS tunneb sama käsu ära.
+    - B. Kaks, iga käsk teeb uue masina.
+    - C. Null, teine käsk kustutab esimese.
 
-IAM-kasutajale saab teha **juurdepääsuvõtme** (access key): kaks pikka sõnet, millega programm logib sisse. Võti kehtib, kuni keegi selle kustutab. Kui võti satub GitHubi, leiavad automaatsed otsijad selle minutitega ja käivitavad sinu kontol masinaid. AWS-i turvaintsidendid algavad kõige sagedamini just lekkinud võtmest.
+    ??? success "Vastus"
 
-Seepärast kasutatakse võimalusel **ajutisi sessioone**. Käsk `aws login` logib sisse brauseri kaudu ja annab mõneks tunniks kehtiva sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)). EC2 masin ja GitHub Actions saavad samuti ajutised võtmed rolli kaudu. Kettal ega Gitis pole midagi, mis lekiks ja kehtiks igavesti.
+        B. Käsk ei võrdle midagi, see ainult teeb. Võrdlemine on OpenTofu töö.
 
-??? note "Tabel 6.3. Sisselogimise viisid"
+## 3. Masin on kohe valmis
 
-    | Viis | Kehtib | Kus kasutatakse |
-    |---|---|---|
-    | root parool ja MFA | igavesti | ainult konto seaded ja arved |
-    | IAM-kasutaja parool ja MFA | igavesti | konsool |
-    | juurdepääsuvõti | kuni kustutatakse | vanad skriptid, kui muud võimalust pole |
-    | `aws login`, SSO | mõned tunnid | inimene käsureal |
-    | roll | kuni tund, uueneb ise | EC2 masin, Lambda, GitHub Actions |
+Kui masin on loodud, peab see kohe tööd tegema. Keegi ei logi sisse ega paigalda käsitsi pakette, sest siis oleks iga masin natuke erinev. 4. kohtumisel pani cloud-init masinasse kasutaja ja võtme. AWS-is annab sama võimaluse **`user_data`**: skript, mille masin käivitab esimesel käivitusel.
 
-### Kuidas OpenTofu AWS-i sisse logib
+Praktikumis paigaldab `user_data` nginxi ja kirjutab lehe „Tere pilvest!“. Kui `apply` on lõppenud ja masin käivitunud, vastab leht ilma ühegi käsitsi sammuta.
 
-OpenTofu ise sisse ei logi. AWS-i provider otsib volitusi kindlas järjekorras ja kasutab esimesi, mis leiab. Turvaline on see viis, kus koodis ja kettal pole püsivat võtit ja provider saab ajutise sessiooni.
+`user_data` käivitub ainult esimesel käivitusel. Kui skripti muudad, ei tee töötav masin seda uuesti. Seepärast ütleb `user_data_replace_on_change = true`, et muudatuse korral tehakse uus masin. Masinat ei parandata, see asendatakse. Sama mõtet nägid 3. kohtumisel konteineritega ja 5. kohtumisel pod'idega.
 
-??? note "Tabel 6.4. Kust AWS-i provider volitused võtab"
+## 4. Automaatika õigused ilma püsiva võtmeta
+
+OpenTofu, skript või konveier vajab platvormil õigusi. Lihtsaim on anda neile **püsiv võti** (AWS-is *access key*): kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle minutitega ja kasutavad sinu kontot. Enamik pilve turvaintsidente algab lekkinud võtmest või liiga avatud tulemüürist.
+
+Seepärast antakse automaatikale **ajutine sessioon**, mis aegub ise:
+
+- Inimene logib käsureal sisse brauseri kaudu: `aws login` annab mõneks tunniks kehtiva sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
+- Masin või konveier saab õigused **rolli** kaudu. Rollil pole parooli ega võtit, kasutaja saab sellelt ajutised võtmed. GitHub Actions tõendab AWS-ile **OIDC**-ga, mis repositooriumist töö tuleb, ja saab rolli sessiooni.
+- Sama roll lubab masinasse siseneda ilma SSH-võtme ja avatud pordita 22: AWS-i **Session Manager** avab terminali rolli õigustega.
+
+Koodis ei ole ühtegi võtit. Provider otsib volitusi kindlas järjekorras ja kasutab esimesi, mis leiab ([AWS-i provideri autentimine](https://search.opentofu.org/provider/hashicorp/aws/latest#authentication-and-configuration)). Praktikumis ütleb muutuja `AWS_PROFILE`, et volitused tulevad `aws login` sessioonist.
+
+??? note "Tabel 6.3. Kust AWS-i provider volitused võtab"
 
     | Järjekord | Kust | Turvaline? |
     |---|---|---|
     | 1 | `access_key` ja `secret_key` plokis `provider "aws"` | ei: võti on koodis ja läheb Giti |
-    | 2 | keskkonnamuutujad `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | ainult siis, kui võtmed on ajutised |
-    | 3 | profiil failis `~/.aws/config`, nimi muutujast `AWS_PROFILE` | jah, kui profiil annab ajutised võtmed (`aws login`, SSO) |
-    | 4 | EC2 masina või GitHub Actionsi roll | jah: ajutised võtmed uuenevad ise |
+    | 2 | keskkonnamuutujad `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | ainult siis, kui võtmed on ajutised |
+    | 3 | profiil failis `~/.aws/config`, nimi muutujast `AWS_PROFILE` | jah, kui profiil annab ajutised võtmed |
+    | 4 | masina või GitHub Actionsi roll | jah: ajutised võtmed uuenevad ise |
 
-Praktikumis logib `aws login` brauseri kaudu sisse ja profiil `labseis` küsib sellest sessioonist ajutised võtmed. Kui sessioon aegub, annab `tofu plan` vea `ExpiredToken` ja tuleb uuesti sisse logida. Providerisse saab lisada ka plokki `assume_role`, nii et OpenTofu vahetab sinu sessiooni piiratud õigustega rolli vastu. Täpsemalt: [AWS-i provideri autentimine](https://search.opentofu.org/provider/hashicorp/aws/latest#authentication-and-configuration).
+**Vähimate õiguste põhimõte:** igal kasutajal ja programmil on ainult need õigused, mida ta oma tööks vajab. Kursusel töötad rolliga, millel on peaaegu kõik õigused, sest õpid. Tootmises on konveieril ainult nende teenuste õigused, mida see kasutab ([IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Konto omaniku (*root*) kontoga igapäevast tööd ei tehta.
 
-### SSO ja IAM Identity Center
-
-Ettevõttes on sageli kümneid AWS-i kontosid: arendus, test, tootmine ja iga meeskonna oma. Kui igal kontol oleks oma IAM-kasutajad, peaks lahkunud töötaja kustutama igalt kontolt eraldi. **SSO** (single sign-on) tähendab, et inimene logib sisse ühe korra ettevõtte kontoga, näiteks Microsoft Entra ID või Google'i kontoga, ja saab sealt ligi kõikidele kontodele, kuhu tal on õigus. Kui töötaja lahkub, suletakse üks konto.
-
-AWS-is teeb seda **IAM Identity Center** ([dokumentatsioon](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)). Käsureal logitakse sisse käsuga `aws sso login` ja tulemuseks on samuti ajutine sessioon. Identity Center vajab mitme konto haldamiseks AWS Organizationsit. Free plani konto Organizationsiga liituda ei saa, sest liitumine muudab konto tasuliseks. Free plani kontole logid sisse Builder ID kaudu ja saad rolli `AccountFullAccessRole`. Käsureal annab `aws login` samamoodi ajutise sessiooni.
+Ettevõttes on sageli mitu AWS-i kontot ja palju töötajaid. Siis logitakse sisse ettevõtte kontoga (**SSO**, AWS-is IAM Identity Center) ja lahkunud töötaja konto suletakse ühes kohas.
 
 ??? question "Leia viga"
 
-    Arendaja tahab, et GitHub Actions saaks EC2 masinaid luua. Ta teeb oma IAM-kasutajale juurdepääsuvõtme ja kirjutab selle töövoofaili:
+    Arendaja tahab, et GitHub Actions saaks EC2 masinaid luua. Ta teeb oma kasutajale püsiva võtme ja kirjutab selle töövoofaili:
 
     ```yaml
     env:
@@ -146,19 +186,29 @@ AWS-is teeb seda **IAM Identity Center** ([dokumentatsioon](https://docs.aws.ama
 
     ??? success "Vastus"
 
-        Võti on Gitis ja kõik, kes repositooriumi näevad, saavad selle. Avalikus repositooriumis leiavad automaatsed otsijad selle minutitega. Võti kehtib, kuni see kustutatakse, ja sellel on arendaja kõik õigused. Õige on teha roll ainult EC2 õigustega ja lubada GitHub Actionsil seda rolli kasutada OIDC kaudu. Siis saab töövoog iga käivituse jaoks ajutise sessiooni ja püsivat võtit pole üldse.
+        Võti on Gitis ja kõik, kes repositooriumi näevad, saavad selle. Võti kehtib, kuni see kustutatakse, ja sellel on arendaja kõik õigused. Õige on teha roll ainult EC2 õigustega ja lubada GitHub Actionsil seda rolli kasutada OIDC kaudu. Siis saab töövoog iga käivituse jaoks ajutise sessiooni.
 
-## 5. Konsool, CLI ja kood
+## 5. Koristus on automaatika osa
 
-AWS-i saab hallata kolmel viisil ja kõik kasutavad sama API-t.
+Kooli laboris unustatud masin võtab ainult mälu. Pilves maksad iga tunni eest, mil ressurss on olemas, ka siis, kui seda ei kasutata. Unustatud masin töötab nädalaid ja arve kasvab vaikselt.
 
-- **Konsool** on veebiliides. See sobib õppimiseks ja ülevaate saamiseks, aga klõpse ei saa korrata ega üle vaadata.
-- **AWS CLI** on käsk `aws`. Käske saab panna skripti, aga skript ei tea, mis kontol juba olemas on: teine käivitus teeb teise masina.
-- **Kood** ehk infrastruktuur koodina. **OpenTofu** ja **Terraform** kirjeldavad soovitud olekut ja võrdlevad seda state'iga, nii et teine `apply` ei tee midagi. AWS-i enda tööriist on **CloudFormation**.
+Seepärast on koristus automaatika osa, mitte töö lõpus meelde tulev samm:
 
-Praktikumis teed sama masina kõigepealt CLI-ga ja siis OpenTofuga. CLI-ga kulub umbes kümme käsku ja masina ID tuleb ise meeles pidada. OpenTofuga on kõik ühes failis ja `tofu destroy` kustutab kõik, mis kood lõi.
+- **Sildid.** `default_tags` paneb igale ressursile sildi `Project = "labseis"`. Sildi järgi leiab skript või inimene kõik üles.
+- **`destroy`.** Mida kood lõi, selle kood kustutab. Käsitsi loodut OpenTofu ei tea.
+- **Kontroll.** Skript `cloud/aws-leftovers.sh` otsib kontolt kõike, mis maksab, ka seda, mida kood ei loonud.
+- **Häire.** Eelarvehäire saadab e-kirja, kui kulu ületab piiri. Häire ei peata midagi, see ainult teatab.
 
-Terraform on AWS-is väga levinud ja AWS kirjutab selle kohta ise juhendeid. [AWS-i Terraformi provideri head tavad](https://docs.aws.amazon.com/prescriptive-guidance/latest/terraform-aws-provider-best-practices/introduction.html) räägivad, kuidas hoida state'i S3-s, kuidas jagada koodi mooduliteks ja kuidas anda Terraformile ainult vajalikud õigused. AWS-i [5G võrkude CI/CD juhend](https://docs.aws.amazon.com/whitepapers/latest/cicd_for_5g_networks_on_aws/terraform.html) näitab, kuidas sama tööriista kasutatakse telekomifirmade suures taristus. OpenTofu kasutab sama providerit `hashicorp/aws`, nii et need juhendid kehtivad ka OpenTofu kohta. OpenTofu registris on sama provider ka nime all [`opentofu/aws`](https://search.opentofu.org/provider/opentofu/aws/latest). Kursusel kasutad nime `hashicorp/aws`, sest siis töötab sama kood ka Terraformiga.
+??? note "Tabel 6.4. Mis maksab ja kui palju"
+
+    | Ressurss | Umbes tunnis | Märkus |
+    |---|---:|---|
+    | t3.micro masin | 1,1 senti | maksab ka siis, kui seda ei kasutata |
+    | avalik IPv4-aadress | 0,5 senti | iga aadress eraldi |
+    | NAT gateway | 4,6 senti ja andmed | kõige sagedasem üllatus arvel |
+    | EKS klaster | 10 senti | ainult juhtimise osa, masinad lisaks |
+
+    Hinnad on Stockholmi regioonis. Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/). Kursusel kasutad Free plani krediiti: [AWS-i konto juhend](aws-konto.md).
 
 ??? question "Leia viga: näide internetist"
 
@@ -185,19 +235,19 @@ Terraform on AWS-is väga levinud ja AWS kirjutab selle kohta ise juhendeid. [AW
     ??? success "Vastus"
 
         - **Püsivad võtmed** keskkonnamuutujates jäävad shelli ajalukku ja kehtivad, kuni need kustutatakse. Kasuta `aws login`-it ja profiili.
-        - **AMI number on koodis kirjas.** See kehtib ainult ühes regioonis ja vananeb. Ubuntu 20.04 tavatugi on lõppenud. Võta AMI data source'iga SSM-i parameetrist.
+        - **AMI number on koodis kirjas.** See kehtib ainult ühes regioonis ja vananeb. Võta AMI andmeallikaga.
+        - **Silte pole.** Ilma siltideta on masinat hiljem raske leida ja koristada.
         - **Regioon** on Ameerikas. Euroopa andmete jaoks vali Euroopa regioon.
-        - **Silte ja security groupi pole.** Masin saab vaikimisi security groupi ja ilma siltideta on seda hiljem raske leida ja koristada.
 
-## 6. GitHub Actions: kood kontrollitakse iga push'iga
+## 6. Iga muudatus kontrollitakse ise
 
-**Mis see on.** **Pidev integreerimine** (CI, continuous integration) tähendab, et iga muudatus Gitis kontrollitakse automaatselt kohe pärast push'i. **GitHub Actions** on GitHubi sisse ehitatud CI-teenus. Kontrolli kirjeldab **töövoofail** kaustas `.github/workflows/` ja GitHub käivitab selle oma masinas.
+**Mis see on.** **Pidev integreerimine** (CI, continuous integration) tähendab, et iga muudatus Gitis kontrollitakse automaatselt kohe pärast push'i. Viga leitakse enne, kui keegi koodi käivitab, ja tulemust näeb kogu meeskond. Tänane näide on **GitHub Actions**: kontrolli kirjeldab **töövoofail** kaustas `.github/workflows/` ja GitHub käivitab selle oma masinas.
 
-**Mis oli enne.** Kontrollid tegi oma server, kõige sagedamini Jenkins. Selle paigaldas ja hoidis töös ettevõtte administraator: uuendused, pluginad ja kettaruum. Avatud lähtekoodiga projektid kasutasid välisteenuseid, näiteks Travis CI-d, mis tuli GitHubiga eraldi siduda.
+**Mis oli enne.** Kontrollid tegi oma server, kõige sagedamini Jenkins. Selle paigaldas ja hoidis töös administraator: uuendused, pluginad ja kettaruum. Paljudes meeskondades kontrolliti koodi ainult siis, kui keegi selle meelde tuletas.
 
 **Mis on praegu.** CI on koodihoidla osa. GitHub Actions avati kõigile 2019. aastal ja GitLabis on sama asi GitLab CI. Serverit pole vaja hallata: iga töö saab uue puhta virtuaalmasina ja kaob pärast tööd. Tasuta paketis on igas kuus kindel arv minuteid. Oma masinas saab käivitada ka oma runneri.
 
-**Kuhu see läheb.** Sama töövoog, mis koodi kontrollib, viib muudatuse ka serverisse või pilve. Pilve sisselogimiseks ei hoita püsivaid võtmeid: GitHub tõendab AWS-ile, mis repositooriumist töö tuleb (OIDC), ja AWS annab ajutise sessiooni. 7. kohtumisel teed konveieri, mis seadistab web01.
+**Kuhu see läheb.** Sama töövoog, mis koodi kontrollib, viib muudatuse ka serverisse või pilve (CD, pidev tarne). Pilve sisselogimiseks ei hoita püsivaid võtmeid, vaid kasutatakse OIDC-d nagu 4. osas. 7. kohtumisel teed konveieri, mis seadistab web01.
 
 <figure markdown="span">
   ![Git push kausta k06-aws käivitab GitHubi runneris kolm tööd järjest: nali (Chuck Norris), tofu (fmt ja validate) ja teata, mis töötab alati. Teata saadab Discordi kas nalja või hoiatuse. needs: üks töö ootab teist, igaüks oma masinas](assets/k06_actions.svg)
@@ -212,7 +262,31 @@ Töövoo osad:
 - **Runner** on masin, kus töö käivitub. GitHubi runneris on operatsioonisüsteem ja levinud tööriistad, sinu koodi seal pole enne, kui `checkout` selle toob.
 - **Saladus** (secret) hoitakse repositooriumi seadetes ja töövoog loeb seda kujul `${{ secrets.NIMI }}`. Logis näitab GitHub saladuse asemel `***`.
 
+CI ei ole ainult koodi kontroll. Sama töövoog võib ehitada Dockeri image'i ja panna selle registry'sse, mida tegid 3. kohtumisel käsitsi käskudega `docker build` ja `docker push`. Pilvedel on selleks oma teenused, näiteks [AWS CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html) ja registry ECR. Teenus on teine, mõte sama: push käivitab töö, töö teeb sammud ja tulemus on kõigile näha.
+
 OpenTofu koodi kontrollimiseks ei ole AWS-i vaja. `tofu fmt -check` kontrollib vormingut ja `tofu validate` süntaksit ning viiteid. Kumbki ei loo ega küsi AWS-ilt midagi, seega runner ei vaja AWS-i võtmeid.
+
+??? question "Leia viga: terve konveier internetist"
+
+    [Üks õpetus](https://dev.to/destinyobs/automating-cloud-deployments-aws-terraform-docker-and-cicd-3i1n) paneb kokku kõik, mida kursusel tegid. Terraform loob EC2 masina. GitHub Actions ehitab iga push'i järel Dockeri image'id, viib need Docker Hubi ja logib SSH-ga masinasse, kus käivitab uued konteinerid. Push muudab rakendust pilves ise, see on CI/CD.
+
+    Õpetuses on need valikud:
+
+    - tulemüür lubab pordid 22, 8000, 5173 ja 5432 kogu internetile (`0.0.0.0/0`);
+    - kõik image'id on sildiga `latest`, ka `postgres:latest`;
+    - andmebaasi parool on `docker run` käsureal;
+    - deploy kustutab Postgresi konteineri, millel pole volume'it;
+    - töövoo lõpus on `docker system prune -af` ja vigade peitmiseks `|| true`.
+
+    Mis neist on ohtlik ja kuidas teeksid ise?
+
+    ??? success "Vastus"
+
+        - **Pordid:** andmebaas ei tohi internetist paista ja SSH ainult oma aadressilt, nagu praktikumis. Väljapoole avatakse ainult veebiport.
+        - **`latest`:** iga deploy võib tuua uue versiooni, mida keegi pole testinud. Kasuta kindlat versiooni või commit'i räsi.
+        - **Parool käsureal** jääb protsesside loendisse ja logidesse. Parool kuulub saladusse või faili, mida Gitis pole.
+        - **Volume'ita andmebaas:** konteineri kustutamisel kaovad kõik andmed. 3. kohtumisel hoidis andmeid volume.
+        - **`|| true`:** viga ei peata konveierit ja punane tulemus näeb välja roheline. Konveier peab vea korral peatuma.
 
 ??? question "Kontrolli ennast"
 
@@ -229,24 +303,18 @@ OpenTofu koodi kontrollimiseks ei ole AWS-i vaja. `tofu fmt -check` kontrollib v
 ??? info "Loe juurde"
 
     - [GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions): sündmus, töövoog, töö, samm ja runner.
-    - [AWS-i ülevaade](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html): kõik teenused lühidalt.
-    - [AWS Well-Architected, turvalisuse sammas](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html): AWS-i soovitused turvalise süsteemi ülesehituseks.
     - [OpenTofu AWS provider](https://search.opentofu.org/provider/hashicorp/aws/latest): kõik ressursid ja nende argumendid.
-    - [Veebiserver AWS-is Terraformiga](https://dev.to/naomi_ansah_cloud/deploying-a-web-server-on-aws-using-terraform-beginner-friendly-guide-42c): algajale kirjutatud samm-sammuline näide, sama ülesanne nagu praktikumis.
+    - [AWS-i Terraformi provideri head tavad](https://docs.aws.amazon.com/prescriptive-guidance/latest/terraform-aws-provider-best-practices/introduction.html): state S3-s, moodulid ja Terraformi õigused.
+    - [Jagatud vastutuse mudel](https://aws.amazon.com/compliance/shared-responsibility-model/): mille eest vastutab pilveteenuse pakkuja ja mille eest klient.
 
 ??? abstract "Kokkuvõte"
 
-    | Mõiste | Lühidalt |
-    |---|---|
-    | pilv | serverid ja võrk teenusepakkujalt API kaudu, maksad kasutatud aja eest |
-    | jagatud vastutus | AWS vastutab pilve eest, klient selle eest, mis ta pilve paneb |
-    | regioon, käideldavustsoon | eraldi asukohad ja nende sees eraldi andmekeskused |
-    | EC2, AMI, security group | virtuaalmasin, mall ja tulemüür |
-    | Free plan, eelarvehäire | krediit kuueks kuuks ja e-kiri, kui kulu ületab piiri |
-    | root, IAM-kasutaja | kõikvõimas konto omanik ja igapäevane piiratud kasutaja |
-    | roll | ajutiselt kasutatav õiguste komplekt, ilma püsiva võtmeta |
-    | SSO, IAM Identity Center | üks sisselogimine kõikidele kontodele |
-    | CLI ja OpenTofu | käsud teevad ühe toimingu, kood hoiab soovitud olekut |
-    | CI, GitHub Actions | iga push käivitab automaatse kontrolli GitHubi masinas |
-    | töö, samm, runner | töö käivitub oma masinas, samm on üks käsk, runner on see masin |
-    | saladus | väärtus repositooriumi seadetes, mitte Gitis |
+    | Põhimõte | Mida see annab | Kus nägid täna |
+    |---|---|---|
+    | provider | sama kood ja töökäik igal platvormil | `bpg/proxmox` → `hashicorp/aws` |
+    | soovitud olek ja state | kordamine ilma topeltita, kustutamine jääkideta | teine `apply` ütleb `No changes` |
+    | sõltuvused viidetest | õige järjekord ilma meelespidamiseta | `DependencyViolation` käsitsi, `destroy` koodiga |
+    | masin on kohe valmis | ühesugused masinad, keegi ei logi sisse | `user_data` paneb lehe üles |
+    | ajutised õigused | leke ei anna igavest ligipääsu | `aws login`, roll, OIDC |
+    | koristus | pilves ei jää midagi maksma | sildid, `destroy`, `aws-leftovers.sh` |
+    | CI | viga leitakse enne käivitamist | `fmt` ja `validate` iga push'i järel |
