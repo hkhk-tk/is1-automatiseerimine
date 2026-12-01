@@ -45,10 +45,10 @@ Küsimused: [Küsimused ja teated](https://github.com/hkhk-tk/is126-arutelu/disc
 
 ## Osa 1 · Konto ja kulude kontroll
 
-AWS-i konto loomisel tekib **root-kasutaja**: sinu e-posti aadress ja parool. Root saab kontoga teha kõike, sealhulgas konto kustutada, ja tema õigusi ei saa piirata. Seepärast kaitsed rooti kahe-etapilise sisselogimisega (MFA) ja teed igapäevaseks tööks eraldi **IAM-kasutaja**. Eelarvehäired saadavad e-kirja, kui midagi hakkab raha maksma.
+AWS-i konto loomisel tekib **root-kasutaja**: sinu e-posti aadress ja parool. Root saab kontoga teha kõike, sealhulgas konto kustutada, ja tema õigusi ei saa piirata. Uuel Free plani kontol root-kasutajana sisse ei logita: Builder ID kaudu saad rolli `AccountFullAccessRole`, mille võtmed on ajutised. Eelarvehäired saadavad e-kirja, kui midagi hakkab raha maksma.
 
-**Eesmärk:** kontol on Free plan, root on MFA-ga kaitstud ja töötad IAM-kasutajana.  
-**Kontroll:** CloudShellis näitab `aws sts get-caller-identity` Arn'i, mis lõpeb `:user/admin`.  
+**Eesmärk:** kontol on Free plan, sisselogimine on MFA-ga kaitstud ja töötad rolliga `AccountFullAccessRole`.  
+**Kontroll:** CloudShellis näitab `aws sts get-caller-identity` Arn'is `assumed-role/AccountFullAccessRole`.  
 **Kus:** sinu arvuti brauser, AWS-i konsool.
 
 ### 1.1 Konto Free planiga
@@ -63,26 +63,23 @@ Registreeru lehel [aws.amazon.com/free](https://aws.amazon.com/free/) ja vali pl
 
     Free plan lõpeb kuue kuu pärast või kui krediit saab otsa ja konto suletakse ise. **Upgrade plan** ja AWS Organizationsiga liitumine muudavad konto tasuliseks.
 
-### 1.2 Root-kasutaja kaitse ja IAM-kasutaja
+### 1.2 Sisselogimise kaitse ja roll
 
-1. Lisa root-kasutajale MFA: paremast ülanurgast konto nimi, **Security credentials**, **Assign MFA device**. Sobib telefoni autentimisrakendus.
-2. Root-kasutajale juurdepääsuvõtmeid (access key) ära loo.
-3. Ava **IAM**, **Users**, **Create user**. Nimi `admin`, märgi **Provide user access to the AWS Management Console**, õiguste juures **Attach policies directly** ja vali `AdministratorAccess`. Lisa ka sellele kasutajale MFA.
-4. Logi välja ja logi sisse IAM-kasutajana: konto ID, kasutajanimi `admin` ja parool.
-
-Juhend piltidega on AWS-i dokumentatsioonis: [IAM-kasutaja loomine](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users_create.html).
+1. Kontrolli, et sisselogimist kaitseb MFA. Kui logisid sisse Google'i, GitHubi või Apple'i kontoga, peab seal olema kaheastmeline kinnitamine sees. E-posti ja parooliga kontol lisa autentimisrakendus, nagu [kontojuhendi](aws-konto.md#3-kaitse-sisselogimine) 3. samm ütleb.
+2. IAM-kasutajat `admin` uuel kontol ei tee. AWS-i poliitika (SCP) ei luba Free plani kontol IAM-kasutajale konsooli parooli anda, seepärast valikut **I want to create an IAM user** ei tulegi. Töötad rolliga `AccountFullAccessRole`, mille AWS annab sulle sisselogimisel.
+3. Kui kasutad vana kontot, kus logid sisse root-kasutajana, tee IAM-kasutaja `admin` [kontojuhendi](aws-konto.md#kui-sul-on-varem-olnud-aws-i-konto) viimase lõigu järgi.
 
 ??? success "Oodatav tulemus"
 
-    Konsooli paremas ülanurgas on `admin @ <konto ID>`.
+    Konsooli paremas ülanurgas on projekti nimi ja sinu nimi. Vanal kontol on seal `admin @ <konto ID>`.
 
 ??? question "Kontrolli ennast"
 
-    IAM-kasutajal on samuti `AdministratorAccess`. Miks on see siis parem kui root?
+    Rollil `AccountFullAccessRole` on peaaegu kõik õigused. Miks on see siis parem kui root?
 
     ??? success "Vastus"
 
-        IAM-kasutaja õigusi saab hiljem piirata, kasutaja saab blokeerida või kustutada ja tema tegevus on logis eraldi nimega. Root-kasutajaga seda teha ei saa. Kui IAM-kasutaja parool lekib, kustutad kasutaja. Kui root'i parool lekib, on kogu konto ohus.
+        Rolli võtmed on ajutised ja aeguvad ise. Rolli õigusi saab piirata, tema tegevus on logis eraldi nimega ning arveldust ja konto seadeid ta muuta ei saa. Root-kasutaja õigusi piirata ei saa ja kui root'i parool lekib, on kogu konto ohus.
 
 ### 1.3 Eelarvehäired
 
@@ -97,7 +94,7 @@ Ava **Billing and Cost Management**, **Budgets**, **Create budget**.
 
 ### 1.4 Regioon ja CloudShell
 
-AWS-il on andmekeskused mitmes regioonis ja iga regiooni ressursid on eraldi. Kursusel kasutad regiooni **Europe (Stockholm) eu-north-1**. Vali see konsooli paremast ülanurgast. **CloudShell** on brauseris töötav terminal, kus `aws` käsk on juba sinu kasutajaga sisse logitud. Ava see ülariba ikoonist.
+AWS-il on andmekeskused mitmes regioonis ja iga regiooni ressursid on eraldi. Kursusel kasutad regiooni **Europe (Stockholm) eu-north-1**. Uues konsoolis on regioon kirjas aadressis ja paremas ülanurgas valikut pole. **CloudShell** on brauseris töötav terminal, kus `aws` käsk on juba sinu kasutajaga sisse logitud. Ava see ülariba ikoonist.
 
 ```bash
 aws sts get-caller-identity
@@ -106,13 +103,13 @@ aws configure get region
 
 ??? success "Oodatav tulemus"
 
-    `Arn` lõpeb `:user/admin` ja regioon on `eu-north-1`.
+    `Arn`-is on `assumed-role/AccountFullAccessRole` ja regioon on `eu-north-1`. Vanal kontol lõpeb `Arn` `:user/admin`.
 
 ## Osa 2 · AWS CLI control'is
 
 CloudShell sobib proovimiseks, aga OpenTofu töötab control'is. Seal on vaja AWS CLI-d ja sisselogimist. Käsk `aws login` logib sisse brauseri kaudu ja annab ajutise sessiooni, mis aegub ise. Võtmeid kettale ei jää ja kui control'i ketas lekib, ei saa keegi sinu kontole.
 
-**Eesmärk:** control'is töötab `aws` sinu IAM-kasutajana.  
+**Eesmärk:** control'is töötab `aws` samade õigustega nagu konsoolis.  
 **Kontroll:** `aws sts get-caller-identity` näitab sama Arn'i mis CloudShellis ja faili `~/.aws/credentials` pole.  
 **Kus:** control, kaust `~/kursus`.
 

@@ -93,7 +93,7 @@ Igapäevaseks tööks on **IAM** (Identity and Access Management). IAM-is on kol
 - **Poliitika** on JSON-dokument, mis ütleb, milliseid toiminguid tohib teha ja milliste ressurssidega. Näiteks `AdministratorAccess` lubab kõike, `AmazonEC2ReadOnlyAccess` ainult EC2 vaatamist.
 - **Roll** on õiguste komplekt, mida keegi saab ajutiselt kasutada. Rollil pole parooli ega püsivat võtit. Näiteks EC2 masin saab rolli kaudu õiguse lugeda S3-st faile, ilma et masinasse peaks võtit kirjutama.
 
-**Vähimate õiguste põhimõte** tähendab, et igal kasutajal ja programmil on ainult need õigused, mida ta oma tööks vajab. Kursusel annad oma IAM-kasutajale `AdministratorAccess`, sest õpid kõiki teenuseid. Tootmises on konveieril ainult nende teenuste õigused, mida see kasutab. AWS-i soovitused on lehel [IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
+**Vähimate õiguste põhimõte** tähendab, et igal kasutajal ja programmil on ainult need õigused, mida ta oma tööks vajab. Kursusel töötad rolliga `AccountFullAccessRole`, millel on peaaegu kõik õigused, sest õpid kõiki teenuseid. Tootmises on konveieril ainult nende teenuste õigused, mida see kasutab. AWS-i soovitused on lehel [IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html).
 
 ### Püsiv võti ja ajutine sessioon
 
@@ -130,7 +130,7 @@ Praktikumis logib `aws login` brauseri kaudu sisse ja profiil `labseis` küsib s
 
 Ettevõttes on sageli kümneid AWS-i kontosid: arendus, test, tootmine ja iga meeskonna oma. Kui igal kontol oleks oma IAM-kasutajad, peaks lahkunud töötaja kustutama igalt kontolt eraldi. **SSO** (single sign-on) tähendab, et inimene logib sisse ühe korra ettevõtte kontoga, näiteks Microsoft Entra ID või Google'i kontoga, ja saab sealt ligi kõikidele kontodele, kuhu tal on õigus. Kui töötaja lahkub, suletakse üks konto.
 
-AWS-is teeb seda **IAM Identity Center** ([dokumentatsioon](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)). Käsureal logitakse sisse käsuga `aws sso login` ja tulemuseks on samuti ajutine sessioon. Identity Center vajab mitme konto haldamiseks AWS Organizationsit. Free plani konto Organizationsiga liituda ei saa, sest liitumine muudab konto tasuliseks. Seepärast kasutad kursusel IAM-kasutajat ja `aws login`-it, mis annab samamoodi ajutise sessiooni.
+AWS-is teeb seda **IAM Identity Center** ([dokumentatsioon](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)). Käsureal logitakse sisse käsuga `aws sso login` ja tulemuseks on samuti ajutine sessioon. Identity Center vajab mitme konto haldamiseks AWS Organizationsit. Free plani konto Organizationsiga liituda ei saa, sest liitumine muudab konto tasuliseks. Free plani kontole logid sisse Builder ID kaudu ja saad rolli `AccountFullAccessRole`. Käsureal annab `aws login` samamoodi ajutise sessiooni.
 
 ??? question "Leia viga"
 

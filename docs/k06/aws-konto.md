@@ -56,24 +56,15 @@ AWS-i kontoga saab käivitada masinaid, mis maksavad raha. Kui keegi saab sinu p
     2. Vajuta konsoolis paremal üleval konto nimele, seejärel vasakul all oma nime kõrval kolmele täpile ja vali **Manage security and sign-in**.
     3. Lisa **Authenticator app**, skaneeri QR-kood telefoniga ja sisesta kood.
 
-## 4. Tee IAM-kasutaja
+## 4. Kuidas sa kontol töötad
 
-Igapäevaseks tööks teed eraldi kasutaja. Root'iga logid sisse ainult siis, kui on vaja arveid või konto seadeid vaadata.
+Uuel Free plani kontol ei logi sa sisse root-kasutajana ja eraldi IAM-kasutajat `admin` pole vaja. Builder ID kaudu sisse logides saad rolli `AccountFullAccessRole`, millel on kontol kõik õigused peale arvelduse ja organisatsiooni seadete. Rolli võtmed on ajutised ja sinu sisselogimist kaitseb Google'i või Builder ID kaheastmeline kinnitamine.
 
-1. Ava otsingust **IAM**, vasakult **Users** ja vajuta **Create user**.
-2. Nimi `admin`. Märgi **Provide user access to the AWS Management Console** ja vali **I want to create an IAM user**.
-3. Vali oma parool ja eemalda märge **Users must create a new password at next sign-in**.
-4. Järgmisel lehel vali **Attach policies directly** ja märgi `AdministratorAccess`.
-5. Vajuta **Create user**. Kirjuta üles **Console sign-in URL**: selle aadressiga logid edaspidi sisse.
-6. Ava kasutaja `admin`, vahekaart **Security credentials**, ja lisa ka sellele MFA nagu 3. sammus.
-
-Juhend piltidega: [IAM-kasutaja loomine](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users_create.html).
-
-Logi välja ja logi sisse kasutajana `admin` aadressilt, mille 5. sammus üles kirjutasid.
+Uus konto on AWS-i hallatud organisatsioonis, mille poliitikad (SCP, [service control policy](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)) piiravad, mida kontol teha saab. Meie proovis novembris 2026 keelas SCP IAM-kasutajale konsooli parooli andmise ja teiste regioonide kasutamise. Kui IAM-is valikut **I want to create an IAM user** ei ole või parooli andmisel tuleb SCP-le viitav veateade, on see ootuspärane. Free plani ametlikud piirangud on [Free plani juhendis](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html).
 
 ??? success "Oodatav tulemus"
 
-    Konsooli paremas ülanurgas on `admin @ <konto number>`.
+    Konsooli paremas ülanurgas on projekti nimi ja sinu nimi. CloudShellis näitab `aws sts get-caller-identity` rida `assumed-role/AccountFullAccessRole`.
 
 ## 5. Eelarvehäired
 
@@ -89,7 +80,7 @@ Eelarvehäire saadab e-kirja, kui midagi hakkab raha kulutama. See ei peata mida
 
 ## 6. Regioon
 
-Vali konsooli paremast ülanurgast regiooniks **Europe (Stockholm) eu-north-1**. Kõik kursuse tööd käivad selles regioonis.
+Kõik kursuse tööd käivad regioonis **Europe (Stockholm) `eu-north-1`**. Uus konto pannakse lähimasse regiooni ja regioon on kirjas konsooli aadressis (`…eu-north-1.console.aws.amazon.com/…?region=eu-north-1`). Regiooni valikut paremas ülanurgas uues konsoolis ei ole. Kui aadressis on muu regioon, kirjuta [Küsimustesse](https://github.com/hkhk-tk/is126-arutelu/discussions).
 
 Konto on valmis. Ülejäänud teed 6. kohtumisel [praktikumi](lab.md) järgi.
 
@@ -97,7 +88,20 @@ Konto on valmis. Ülejäänud teed 6. kohtumisel [praktikumi](lab.md) järgi.
 
 AWS-i tingimuste järgi ei saa Free plani see, kellel on või on olnud AWS-i konto. Siis on kaks võimalust:
 
-1. **Kasuta oma vana kontot.** Tee sellel samm 3 kuni 5: MFA, IAM-kasutaja ja eelarvehäired. Praktikumis töötab üks väike masin umbes tund ja kulu on mõni sent. Kustuta praktikumi lõpus kõik, nagu juhend ütleb.
+1. **Kasuta oma vana kontot.** Tee sellel MFA root-kasutajale, IAM-kasutaja `admin` (vt allpool) ja eelarvehäired. Praktikumis töötab üks väike masin umbes tund ja kulu on mõni sent. Kustuta praktikumi lõpus kõik, nagu juhend ütleb.
 2. **Tee praktikum ilma AWS-ita.** Kirjutad koodi valmis ja käivitad ainult `tofu plan`, mis näitab, mida tehtaks, aga ei loo midagi.
 
 Kirjuta enne kohtumist [Küsimustesse](https://github.com/hkhk-tk/is126-arutelu/discussions), kumma valisid.
+
+??? example "IAM-kasutaja vanal kontol"
+
+    Vanal kontol logid sisse root-kasutajana, seepärast teed igapäevaseks tööks eraldi kasutaja.
+
+    1. Ava otsingust **IAM**, vasakult **Users** ja vajuta **Create user**.
+    2. Nimi `admin`. Märgi **Provide user access to the AWS Management Console** ja vali **I want to create an IAM user**.
+    3. Vali oma parool ja eemalda märge **Users must create a new password at next sign-in**.
+    4. Järgmisel lehel vali **Attach policies directly** ja märgi `AdministratorAccess`.
+    5. Vajuta **Create user**. Kirjuta üles **Console sign-in URL**: selle aadressiga logid edaspidi sisse.
+    6. Ava kasutaja `admin`, vahekaart **Security credentials**, ja lisa ka sellele MFA.
+
+    Juhend piltidega: [IAM-kasutaja loomine](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users_create.html).
