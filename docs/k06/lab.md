@@ -370,7 +370,7 @@ tofu plan
 
 ### 4.2 Security group, võti ja masin
 
-Iga osa käsitsi tehtud tööst on nüüd üks plokk. Security group'i reeglid on eraldi ressursid: üks lubab SSH, teine HTTP sinu aadressilt ja kolmas lubab masinal internetti minna. Kui security group luuakse konsoolis, lisab AWS väljamineva reegli ise. OpenTofu provider selle reegli eemaldab, nii et koodis peab kõik lubatu kirjas olema. Ressursi argumendid leiad [provider'i dokumentatsioonist](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance).
+Iga osa käsitsi tehtud tööst on nüüd üks plokk. Security group'i reeglid on eraldi ressursid: üks lubab SSH, teine HTTP sinu aadressilt ja kolmas lubab masinal internetti minna. Kui security group luuakse konsoolis, lisab AWS väljamineva reegli ise. OpenTofu provider selle reegli eemaldab, nii et koodis peab kõik lubatu kirjas olema. Ressursi argumendid leiad [provider'i dokumentatsioonist](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance). Sama töö samm-sammult on ka HashiCorpi ametlikus õpetuses [Create infrastructure](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-create): käsk `terraform` on seal sama, mis meil `tofu`.
 
 ??? example "Ülesanne: security group ja reeglid `main.tf`-i lõppu"
 

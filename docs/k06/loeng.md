@@ -303,6 +303,7 @@ OpenTofu koodi kontrollimiseks ei ole AWS-i vaja. `tofu fmt -check` kontrollib v
 ??? info "Loe juurde"
 
     - [GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions): sündmus, töövoog, töö, samm ja runner.
+    - [HashiCorpi õpetus: infrastruktuur AWS-is](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-create): sama töökäik ametlikust allikast, käsk `terraform` on meil `tofu`.
     - [OpenTofu AWS provider](https://search.opentofu.org/provider/hashicorp/aws/latest): kõik ressursid ja nende argumendid.
     - [AWS-i Terraformi provideri head tavad](https://docs.aws.amazon.com/prescriptive-guidance/latest/terraform-aws-provider-best-practices/introduction.html): state S3-s, moodulid ja Terraformi õigused.
     - [Jagatud vastutuse mudel](https://aws.amazon.com/compliance/shared-responsibility-model/): mille eest vastutab pilveteenuse pakkuja ja mille eest klient.
