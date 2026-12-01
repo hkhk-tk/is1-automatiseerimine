@@ -18,7 +18,8 @@ Classroom 50 loob sulle repositooriumi `<klassiruum>-labori-seis-<github>`.
 | `k05-k8s/` | 5 |
 | `k06-aws/` | 6 |
 | `cloud/` | AWS-i koristuse kontroll ja AWS kodutööd |
-| `.github/workflows/`, `k06-jenkins/`, `k07-k8s/` | lisaülesanded |
+| `.github/workflows/k06-ci.yml` | 6 (GitHub Actions) |
+| `k06-jenkins/`, `k07-k8s/` | lisaülesanded |
 
 *Tabel 0.4. Repositooriumi kaustad.*
 
@@ -39,16 +40,16 @@ Kui pead pärast tag'i midagi parandama, tee uus commit ja seejärel `git tag -f
 
 | Hindamiskriteerium | Kohtumine | Mis näitab |
 |---|---|---|
-| HK1 | 1 | Bashi skript ja Ansible'i playbook annavad nõutud tulemuse; korduva käivituse käitumine on kontrollitud |
-| HK2 | 2 | Ansible'i rollid, Vault, idempotentsus |
-| HK3 | 4 | OpenTofu: viis VM-i, moodul, inventory Ansible'ile |
-| HK4 | 3 | Dockerfile'id, Compose, image registry's |
-| HK5 | 5 ja 6 | CI/CD pipeline GitHub Actionsis ja Jenkinsis |
-| HK6 | 7 | lõputest, Kubernetes ja GitOps |
+| HK1 | 1 | Bashi skript teeb vähemalt kolm sammu |
+| HK2 | 1 ja 2 | Ansible'i playbook seadistab vähemalt kaks teenust |
+| HK3 | 4 ja 6 | OpenTofu kood loob vähemalt kolm ressurssi |
+| HK4 | 3 | Dockerfile'ist ehitatud image ja sellest käivitatud konteiner |
+| HK5 | 6 ja 7 | CI/CD konveieris on vähemalt kaks etappi (GitHub Actions, GitLab CI) |
+| HK6 | 7 | lõputestis on vähemalt 60% õigeid vastuseid |
 
-*Tabel 0.5. Hindamiskriteeriumid. Numbrid tulevad õppekavast, seepärast on HK3 4. ja HK4 3. kohtumisel.*
+*Tabel 0.5. Hindamiskriteeriumid õppekava järgi.*
 
-Kursuse lõpetamiseks peab olema esitatud vähemalt 80% praktikumidest. Viimasel kohtumisel saad pooleli jäänud praktikumid lõpuni teha.
+Kursuse lõpetamiseks osaled vähemalt 70% kohtumistest, esitad praktilised tööd ja sooritad lõputesti. Viimasel kohtumisel saad pooleli jäänud praktikumid lõpuni teha.
 
 Automaatne hindaja annab iga kohtumise tag'ile kuni 100 punkti. Tag'i `k03` puhul arvestatakse ainult 3. kohtumise
 teste ja hilisemate kohtumiste testide tulemus on `SKIP`. Kas rakendus Proxmoxis ja klastris töötab, näeb koolitaja rakendusest Labori seis, kuhu `check.sh` tulemused saadab.

@@ -118,7 +118,7 @@ nav:
           - Loeng: k05/loeng.md
           - Praktikum: k05/lab.md
           - Abi: k05/abi.md
-      - 6. kohtumine · AWS käsurealt:
+      - 6. kohtumine · AWS ja GitHub Actions:
           - Loeng: k06/loeng.md
           - AWS-i konto: k06/aws-konto.md
           - Praktikum: k06/lab.md
