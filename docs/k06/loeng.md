@@ -5,9 +5,9 @@ tags:
   - Turvalisus
 ---
 
-# Loeng: AWS ja pilve turvalisus
+# Loeng: AWS, pilve turvalisus ja GitHub Actions
 
-4\. kohtumisel lõi OpenTofu virtuaalmasinad kooli Proxmoxis, mille riistvara ja võrgu eest hoolitseb kool. Täna vaatad, kuidas sama töö käib pilves, kus riistvara on teenusepakkuja oma ja sina maksad kasutatud aja eest. Teine pool loengust on turvalisus: kuidas kaitsta kontot, kust kõik ressursid on kättesaadavad.
+4\. kohtumisel lõi OpenTofu virtuaalmasinad kooli Proxmoxis, mille riistvara ja võrgu eest hoolitseb kool. Täna vaatad, kuidas sama töö käib pilves, kus riistvara on teenusepakkuja oma ja sina maksad kasutatud aja eest. Teine osa loengust on turvalisus: kuidas kaitsta kontot, kust kõik ressursid on kättesaadavad. Lõpus vaatad, kuidas GitHub kontrollib koodi iga push'i järel ise.
 
 ??? abstract "Õpiväljundid"
 
@@ -18,7 +18,8 @@ tags:
     - selgitada, kuidas pilves kulu tekib ja kuidas seda kontrolli all hoida;
     - selgitada root-kasutaja, IAM-kasutaja, rolli ja ajutise sessiooni erinevust;
     - selgitada, mis on SSO ja miks ettevõtted haldavad kasutajaid ühes kohas;
-    - võrrelda konsooli, CLI ja OpenTofu kasutamist AWS-i haldamisel.
+    - võrrelda konsooli, CLI ja OpenTofu kasutamist AWS-i haldamisel;
+    - selgitada GitHub Actionsi töövoo osi: sündmus, töö, samm, runner ja saladus.
 
 ## 1. Pilv ja AWS
 
@@ -188,8 +189,46 @@ Terraform on AWS-is väga levinud ja AWS kirjutab selle kohta ise juhendeid. [AW
         - **Regioon** on Ameerikas. Euroopa andmete jaoks vali Euroopa regioon.
         - **Silte ja security groupi pole.** Masin saab vaikimisi security groupi ja ilma siltideta on seda hiljem raske leida ja koristada.
 
+## 6. GitHub Actions: kood kontrollitakse iga push'iga
+
+**Mis see on.** **Pidev integreerimine** (CI, continuous integration) tähendab, et iga muudatus Gitis kontrollitakse automaatselt kohe pärast push'i. **GitHub Actions** on GitHubi sisse ehitatud CI-teenus. Kontrolli kirjeldab **töövoofail** kaustas `.github/workflows/` ja GitHub käivitab selle oma masinas.
+
+**Mis oli enne.** Kontrollid tegi oma server, kõige sagedamini Jenkins. Selle paigaldas ja hoidis töös ettevõtte administraator: uuendused, pluginad ja kettaruum. Avatud lähtekoodiga projektid kasutasid välisteenuseid, näiteks Travis CI-d, mis tuli GitHubiga eraldi siduda.
+
+**Mis on praegu.** CI on koodihoidla osa. GitHub Actions avati kõigile 2019. aastal ja GitLabis on sama asi GitLab CI. Serverit pole vaja hallata: iga töö saab uue puhta virtuaalmasina ja kaob pärast tööd. Tasuta paketis on igas kuus kindel arv minuteid. Oma masinas saab käivitada ka oma runneri.
+
+**Kuhu see läheb.** Sama töövoog, mis koodi kontrollib, viib muudatuse ka serverisse või pilve. Pilve sisselogimiseks ei hoita püsivaid võtmeid: GitHub tõendab AWS-ile, mis repositooriumist töö tuleb (OIDC), ja AWS annab ajutise sessiooni. 7. kohtumisel teed konveieri, mis seadistab web01.
+
+<figure markdown="span">
+  ![Git push kausta k06-aws käivitab GitHubi runneris kolm tööd järjest: nali (Chuck Norris), tofu (fmt ja validate) ja teata, mis töötab alati. Teata saadab Discordi kas nalja või hoiatuse. needs: üks töö ootab teist, igaüks oma masinas](assets/k06_actions.svg)
+  <figcaption>Joonis 6.2. Praktikumi töövoos on kolm tööd, `needs` paneb need järjest (Talvik, 2026).</figcaption>
+</figure>
+
+Töövoo osad:
+
+- **Sündmus** (`on:`) ütleb, millal töövoog käivitub, näiteks `push`. Võti `paths` piirab käivitust: töövoog käivitub ainult siis, kui muutus kindel kaust.
+- **Töö** (`jobs:`) käivitub oma masinas. Tööd käivituvad vaikimisi korraga. Võti `needs` paneb töö ootama, kuni eelmine on valmis.
+- **Samm** (`steps:`) on üks käsk (`run:`) või valmis tegevus (`uses:`). Näiteks `actions/checkout` toob repositooriumi koodi runnerisse.
+- **Runner** on masin, kus töö käivitub. GitHubi runneris on operatsioonisüsteem ja levinud tööriistad, sinu koodi seal pole enne, kui `checkout` selle toob.
+- **Saladus** (secret) hoitakse repositooriumi seadetes ja töövoog loeb seda kujul `${{ secrets.NIMI }}`. Logis näitab GitHub saladuse asemel `***`.
+
+OpenTofu koodi kontrollimiseks ei ole AWS-i vaja. `tofu fmt -check` kontrollib vormingut ja `tofu validate` süntaksit ning viiteid. Kumbki ei loo ega küsi AWS-ilt midagi, seega runner ei vaja AWS-i võtmeid.
+
+??? question "Kontrolli ennast"
+
+    Töövoos on tööd `tofu` ja `teata`. Töö `teata` saadab tulemuse Discordi ja sellel on `needs: tofu`. Mis juhtub, kui `tofu` kukub?
+
+    - A. `teata` käivitub ja saadab teate, et kood on katki.
+    - B. `teata` jääb vahele ja Discordi teadet ei tule.
+    - C. GitHub käivitab `tofu` uuesti.
+
+    ??? success "Vastus"
+
+        B. Töö, millel on `needs`, käivitub vaikimisi ainult siis, kui eelmine õnnestus. Et teade tuleks ka vea korral, lisatakse tööle `if: always()`. Praktikumis teed nii.
+
 ??? info "Loe juurde"
 
+    - [GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions): sündmus, töövoog, töö, samm ja runner.
     - [AWS-i ülevaade](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html): kõik teenused lühidalt.
     - [AWS Well-Architected, turvalisuse sammas](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html): AWS-i soovitused turvalise süsteemi ülesehituseks.
     - [OpenTofu AWS provider](https://search.opentofu.org/provider/hashicorp/aws/latest): kõik ressursid ja nende argumendid.
@@ -208,3 +247,6 @@ Terraform on AWS-is väga levinud ja AWS kirjutab selle kohta ise juhendeid. [AW
     | roll | ajutiselt kasutatav õiguste komplekt, ilma püsiva võtmeta |
     | SSO, IAM Identity Center | üks sisselogimine kõikidele kontodele |
     | CLI ja OpenTofu | käsud teevad ühe toimingu, kood hoiab soovitud olekut |
+    | CI, GitHub Actions | iga push käivitab automaatse kontrolli GitHubi masinas |
+    | töö, samm, runner | töö käivitub oma masinas, samm on üks käsk, runner on see masin |
+    | saladus | väärtus repositooriumi seadetes, mitte Gitis |
