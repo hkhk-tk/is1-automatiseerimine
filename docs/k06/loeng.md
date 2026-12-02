@@ -65,11 +65,6 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
 
 **Lukk** lahendab neljanda probleemi: kaks samaaegset muudatust. Enne muutmist võtab OpenTofu luku. Kui keegi teine proovib samal ajal muuta, saab ta vea ja ootab. Alates OpenTofu 1.10-st on lukk S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
 
-<figure markdown="span">
-  ![Inimene A, inimene B ja konveier kasutavad ühte ühist state'i lukuga. A muudab, teised ootavad. State kirjeldab taristut](assets/k06_t_state.png)
-  <figcaption>Joonis 6.1. Kõik loevad sama state'i, korraga muudab üks (Talvik, 2026).</figcaption>
-</figure>
-
 Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda VM-i numbri konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest muudatust.
 
 State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S3 krüpteerib faili hoidlas, aga igaüks, kellel on bucketi lugemisõigus, näeb sisu. Alates versioonist 1.7 oskab OpenTofu state'i ise krüpteerida enne salvestamist ([state'i krüpteerimine](https://opentofu.org/docs/language/state/encryption/)). Siis on kõige tähtsam võti: ilma selleta ei saa state'i enam lugeda ega taastada.
@@ -97,11 +92,6 @@ Arendus ja staging on meeskonna enda proovimiseks. Teised meeskonnad ja kasutaja
 4\. kohtumisel tegi üks plokk viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
 
 Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
-
-<figure markdown="span">
-  ![Üks kood, millest tehakse kolm keskkonda: arendus ühe masinaga, staging kahega ja tootmine neljaga. Igal keskkonnal on oma state](assets/k06_t_keskkonnad.png)
-  <figcaption>Joonis 6.2. Üks kood, mitu keskkonda, igaühel oma state (Talvik, 2026).</figcaption>
-</figure>
 
 ??? question "Kontrolli ennast"
 
@@ -131,9 +121,8 @@ AWS-is saavad ajutised volitused kolm osapoolt:
 
 <figure markdown="span">
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
-  <figcaption>Joonis 6.3. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
+  <figcaption>Joonis 6.1. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
 </figure>
-
 
 Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel avab **Session Manager** terminali rolli õigustega ja iga sessioon jääb logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Azure'is ja Google Cloudis on samad põhimõtted teiste nimedega.
 
@@ -155,7 +144,7 @@ Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nim
 
 <figure markdown="span">
   ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
-  <figcaption>Joonis 6.4. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
+  <figcaption>Joonis 6.2. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
 </figure>
 
 ### Pidev integratsioon
@@ -180,7 +169,7 @@ Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. Gi
 
 <figure markdown="span">
   ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI roheline, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
-  <figcaption>Joonis 6.5. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
+  <figcaption>Joonis 6.3. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
 ### Pidev tarnimine ja paigaldus
@@ -208,11 +197,6 @@ Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult
     - **Canary.** Uus versioon saab alguses väikese osa liiklusest. Kui vigade arv ja vastuseaeg on korras, saab see järk-järgult rohkem. Kui ei ole, saab rikkest osa ainult väike osa kasutajatest ([Martin Fowler, Canary Release](https://martinfowler.com/bliki/CanaryRelease.html)).
 
     Paigaldusviisid on 7. kohtumise teema.
-
-<figure markdown="span">
-  ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
-  <figcaption>Joonis 6.6. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
-</figure>
 
 Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
 
@@ -293,11 +277,6 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
 **Tõrkevaldkond** on osa süsteemist, mis läheb korraga rikki: masin, andmekeskus, regioon. **Rikkekindlus** tähendab, et ühe tõrkevaldkonna kadumisel teenus töötab edasi. Koopiate arv seda ei taga: kaks koopiat samas masinas kaovad koos.
 
 AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation boundary): piir, millest väljaspool rike süsteemi ei mõjuta ([töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Soovitus on paigutada töö mitmesse kohta ja automatiseerida taastumine seal, kus ühte kohta ei saa vältida. Masin on väikseim piir. Suuremad on andmekeskus ehk käideldavustsoon ja regioon.
-
-<figure markdown="span">
-  ![Regioonis on kaks tsooni, kummaski kaks masinat. Koopiad on eri tsoonide masinates](assets/k06_t_torkepiir.png)
-  <figcaption>Joonis 6.7. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
-</figure>
 
 Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
 
