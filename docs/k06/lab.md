@@ -1098,7 +1098,7 @@ sudo k3s kubectl get pods -n production -o wide
 
 Leia masin, kus on mõlemad `app01` koopiad või kõige rohkem tootmise pod'e. Vaata selle masina IP-aadressi (sõlme nimi `ip-172-31-…`).
 
-**Ennusta:** tootmises on kaks koopiat. Mis juhtub, kui see masin kaob?
+Tootmises on kaks koopiat. Enne järgmist sammu mõtle läbi, mis juhtub, kui see masin kaob.
 
 ### 8.2 Masin kaob
 
@@ -1141,7 +1141,7 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
             - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
     ```
 
-**Ennusta:** mall on serveri `user_data` osa. Mida teeb `plan`?
+Mall on serveri `user_data` osa. Enne käsku mõtle läbi, mida `plan` sellega teeb.
 
 ```bash
 terragrunt plan
@@ -1249,7 +1249,7 @@ git push
 
 Tee meelega viga: lisa failis `moodulid/klaster/main.tf` reale `region` tühikuid, näiteks `region     =    "eu-north-1"`, ja tee push.
 
-**Ennusta:** milline töö läheb punaseks ja millise sammu juures?
+Enne push'i mõtle läbi, milline töö ebaõnnestub ja millise sammu juures.
 
 ??? success "Vastus"
 
