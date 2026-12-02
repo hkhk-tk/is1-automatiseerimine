@@ -25,6 +25,7 @@ tags:
 ## 1. Töötab minu arvutis
 
 Väikeses meeskonnas ehitab arendaja rakenduse oma arvutis ja saadab tulemuse administraatorile. Administraator kopeerib selle serverisse, taaskäivitab teenuse ja vaatab brauserist, kas leht avaneb. Testid jäävad sageli käivitamata, sest muudatus oli „ainult üks rida“. Arendaja arvutis on teised versioonid ja seaded kui serveris, nii et sama kood võib seal käituda teisiti.
+{ .osa-algus }
 
 Kui sama koodi muudab mitu inimest, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
 
@@ -78,6 +79,7 @@ Nüüd on kontroll automaatne ja küsimus on selles, mida see tegelikult tõenda
 ## 2. Mida kontroll tõendab
 
 Olgu tulemüüri reegel, mis avab andmebaasi pordi kogu internetile. Muudatus läbib konveieri ilma veateateta, sest keegi ei ole kirjutanud kontrolli avatud pordi kohta. Õnnestunud kontroll ütleb ainult seda, et kirja pandud kontrollid läksid läbi.
+{ .osa-algus }
 
 Konveier kontrollib vormingut ja süntaksit, käivitab testid ja turvaskänni ning ehitab image'i. Konveieri tulemust usaldatakse rohkem kui inimese pilku, seepärast peab teadma selle piire. Kui keegi arvab, et õnnestunud konveier tähendab korras muudatust, on põhjus see, et konveier näeb välja nagu tervikkontroll. Avatud port, vale masina tüüp või loogikaviga läheb läbi, kui nende kohta pole kontrolli. Sellepärast loeb teine inimene enne liitmist läbi nii koodi kui ka plaani.
 
@@ -98,6 +100,7 @@ Kontrollitud muudatus tuleb nüüd serverisse viia ja siin on kaks otsust: mis v
 ## 3. Tarne ja paigaldus
 
 Olgu konveier, mis ehitab image'i uuesti enne staging'ut ja uuesti enne tootmist. Vahepeal võib muutuda mõni sõltuvus ja tootmises ei ole see, mida testiti. Sellepärast ehitatakse **artefakt**, fail, mille ehitus tootis, näiteks image, üks kord ja sama artefakt läbib testid, staging'u ja tootmise. Jez Humble ja David Farley kirjeldasid seda 2010. aasta raamatus *Continuous Delivery* ([peatükk raamatust](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)).
+{ .osa-algus }
 
 Teine otsus on, kes tootmisse minemise kinnitab. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse ([Atlassian, CI vs CD](https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment)). Mõlemat lühendatakse CD-ks. Pank, kus iga tootmismuudatuse peab kinnitama inimene, kasutab pidevat tarnimist.
 
@@ -137,6 +140,7 @@ Seni oli juttu rakendusest. Mis juhtub, kui konveier muudab hoopis pilve?
 ## 4. Taristu konveieris
 
 Olgu arendaja, kes tahab veebiserveri masina suuremaks teha ja muudab koodis masina tüübi `t3.small` asemel `t3.medium`. See ühe rea muudatus näitab kogu taristu konveieri tee.
+{ .osa-algus }
 
 Muudatus tehakse lühikeses harus ja saadetakse GitHubi, kus push käivitab töövoo. Runner kontrollib vormingut ja süntaksit ning staatiline analüüs vaatab, kas muudatus avab midagi ohtlikku, ja see võtab alla minuti. Seejärel logib konveier lugemisõigusega rolli alla ja teeb plaani, mis näitab ühte muudatust: `Plan: 0 to add, 1 to change, 0 to destroy.` Masina tüübi muutmiseks peatab AWS masina ja käivitab selle uuesti ([AWS-i provider, `instance_type`](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance)).
 
@@ -178,6 +182,7 @@ Kõik need sammud vähendavad vea tõenäosust, aga ei hävita seda. Mis saab, k
 ## 5. Viga tootmises
 
 Olgu uus versioon, mis aeglustab andmebaasipäringuid. Testides seda ei näe, sest aeglustus ilmneb ainult kasutajate tegeliku liikluse all. Igat viga ei püüa konveier kinni ja vea hind sõltub sellest, kui kiiresti seda märgatakse ja kui kiiresti saab selle tagasi võtta. 5. kohtumisel oli esimene viis rolling update: see vahetab pod'id järk-järgult ja readinessProbe ei lase mittevalmis pod'ile päringuid saata.
+{ .osa-algus }
 
 **Blue/green** hoiab kõrvuti kaks ühesugust keskkonda. Uus versioon läheb ootel keskkonda ja liiklus suunatakse sinna alles pärast kontrolli. Tagasivõtt on liikluse tagasisuunamine ([Martin Fowler, Blue Green Deployment](https://martinfowler.com/bliki/BlueGreenDeployment.html)). Aeglustuse puhul see ei aita, sest kontrolli ajal liiklust ei ole.
 
@@ -192,6 +197,7 @@ Jääb viimane küsimus: kui konveier saab nii palju teha, kes teda ennast valva
 ## 6. Konveier kui ründepind
 
 19\. märtsil 2026 avaldas ründaja varastatud volitustega Trivy pahatahtliku versiooni ja suunas 76 Trivy GitHub Actionsi tag'i 77-st koodile, mis varastas konveierist volitusi ([Trivy turvateade](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). Kaitstud olid konveierid, mis viitasid action'ile commit'i räsiga, sest räsi ei saa ümber suunata, tag'i aga saab. Sama põhjus on, miks `aquasecurity/trivy-action@v1` on riskantsem kui viide räsile.
+{ .osa-algus }
 
 Konveieril on õigused registrisse, pilve ja tootmisse. Kes konveieri üle võtab, saab need õigused. Konveier on samuti tootmissüsteem: kui CI-server või register on maas, ei jõua tootmisse ükski muudatus ega parandus. OWASP koostas CI/CD kümme suurimat riski ([OWASP Top 10 CI/CD Security Risks](https://owasp.org/www-project-top-10-ci-cd-security-risks/)).
 
