@@ -116,8 +116,8 @@ Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inim
 Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
 
 <figure markdown="span">
-  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Kaustades on väärtused, kood on moodulites moodulid/alus ja moodulid/klaster](assets/k06_l_terragrunt.png)
-  <figcaption>Joonis 6.2. Ühine seadistus, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
+  ![Ülal moodul moodulid/klaster. Keskel keskkonnad live/staging ja live/tootmine kasutavad sama moodulit oma väärtustega. All S3 bucketis on kummalgi oma state'i fail. root.hcl ütleb ühe korra, kus on bucket ja lukk](assets/k06_l_terragrunt.png)
+  <figcaption>Joonis 6.2. Üks moodul, kaks keskkonda, kaks state'i (Talvik, 2026).</figcaption>
 </figure>
 
 ??? question "Kontrolli ennast"
