@@ -16,29 +16,16 @@ Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on
 
 ## Algseis ja tulemus
 
-Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osades 9 ja 10 lisad kontrolli ja koristuse. Tulemus on joonisel ja nõuete tabelis.
+Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osades 9 ja 10 lisad kontrolli ja koristuse. Tulemus on joonisel.
 
 <figure markdown="span">
   ![Koormusjaotur saadab kasutaja päringud pordilt 80 tootmisse ja pordilt 81 staging'usse. AWS-i regioonis eu-north-1 on k3s server ja kolm töösõlme. Nimeruumides production ja staging töötab Labori seis viie teenusena. Haldus käib SSM-tunneli kaudu, state on S3-s ja konveier on GitHub Actions](assets/k06_arhitektuur.png)
   <figcaption>Joonis 6.1. Mida täna ehitad (Talvik, 2026).</figcaption>
 </figure>
 
-| # | Nõue | Kuidas kontrollid | Osa |
-|---|---|---|---|
-| 1 | Taristu on koodis, konsoolis ei looda midagi käsitsi | `terragrunt plan` ütleb `No changes` | 5, 6 |
-| 2 | State on ühes kohas, krüpteeritud ja lukuga | teine `plan` samal ajal saab lukuvea | 5 |
-| 3 | Rakendusel on testkeskkond ja tootmine | `/health` mõlemas: `"status":"UP"` | 6 |
-| 4 | Ühe masina rike ei vii tootmist maha | masina kustutamise ajal vastab tootmine | 8 |
-| 5 | Haldus käib ilma avatud portideta | SSH-d pole, Headlamp SSM-tunneli kaudu | 7 |
-| 6 | Paroolid ei ole koodis ega state'is | automaatkontroll `secrets` | 6 |
-| 7 | Iga muudatus kontrollitakse enne, kui see jõuab pilve | GitHub Actions on roheline | 9 |
-| 8 | Töö lõpus ei jää midagi raha võtma | koristusskript: `tasulisi jääke pole` | 10 |
-
-*Tabel 6.1. Nõuded ja osa, kus need täidad.*
-
 **Piirangud:** AWS-i Free plani konto lubab ainult osa masinatüüpe ja kursusel kasutad regiooni `eu-north-1` (Stockholm). Labori seisu image'id on valmis registris `ghcr.io/hkhk-tk/labori-seis-*`. Need on ehitatud 3. kohtumise Dockerfile'idest ([hkhk-tk/labori-seis-images](https://github.com/hkhk-tk/labori-seis-images)).
 
-**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis ehk umbes 3,2 eurot ööpäevas. Osa 4 üksik masin on odavam, umbes 2 senti tunnis. Osa 10 kustutab kõik ([hinnad tabelis 6.3](#osa-10-koristus-ja-esitamine)).
+**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis ehk umbes 3,2 eurot ööpäevas. Osa 4 üksik masin on odavam, umbes 2 senti tunnis. Osa 10 kustutab kõik ([hinnad tabelis 6.2](#osa-10-koristus-ja-esitamine)).
 
 ??? abstract "Õpiväljundid"
 
@@ -474,7 +461,7 @@ Selles osas viid state'i ühte kohta. Seni on state control'i kettal. Kui contro
 
 **Terragrunt** on tööriist OpenTofu ümber. See loob state'i bucketi, kirjutab igasse kausta sama `backend` ploki ja käivitab mitu kausta õiges järjekorras ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
 
-Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masin on Terragrunti all, state on S3-s ja ühtegi ressurssi ei loodud uuesti. `terragrunt plan` ütleb siis `No changes` ja teine samaaegne `plan` saab lukuvea. Osa täidab nõuded 1 ja 2.
+Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masin on Terragrunti all, state on S3-s ja ühtegi ressurssi ei loodud uuesti. `terragrunt plan` ütleb siis `No changes` ja teine samaaegne `plan` saab lukuvea.
 
 ### 5.1 Kaustad
 
@@ -629,13 +616,13 @@ git commit -m "k06: üks masin Terragrunti all, state S3-s"
 
 Selles osas loob üks käsk tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
 
-Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` vastab nii tootmises kui ka staging'us `"status":"UP"`. Osa täidab nõuded 1, 3 ja 6.
+Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` vastab nii tootmises kui ka staging'us `"status":"UP"`.
 
 ### 6.1 Valmis failid
 
 Kaustas `moodulid/klaster` on neli faili, mida ei pea muutma:
 
-??? note "Tabel 6.2. Valmis failid"
+??? note "Tabel 6.1. Valmis failid"
 
     | Fail | Mida teeb |
     |---|---|
@@ -1023,7 +1010,7 @@ git commit -m "k06: klaster Terragrundiga, Labori seis kahes keskkonnas"
 
 Selles osas haldad klastrit ilma SSH-ta ja ilma ühegi avatud haldusportita. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
 
-Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging. Osa täidab nõude 5.
+Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging.
 
 ### 7.1 Käsurida serveris
 
@@ -1086,7 +1073,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 Selles osas kaob üks masin ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
 
-Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal. Osa täidab nõude 4.
+Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal.
 
 ### 8.1 Kus koopiad on
 
@@ -1182,7 +1169,7 @@ Selles osas käivitab iga push GitHubis töövoo, mis kontrollib, et kood on vor
 
 **CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
-Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui GitHubi vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus õnnestunud. Osa täidab nõude 7.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui GitHubi vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus õnnestunud.
 
 ### 9.1 Esimene töövoog
 
@@ -1259,7 +1246,7 @@ Enne push'i mõtle läbi, milline töö ebaõnnestub ja millise sammu juures.
 
 Selles osas kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
 
-Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, kaheksa kontrolli annavad `OK` ja töö on esitatud. Osa täidab nõude 8.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, kaheksa kontrolli annavad `OK` ja töö on esitatud.
 
 Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
 
@@ -1268,7 +1255,7 @@ Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Pr
   <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
 </figure>
 
-??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
+??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
 
     | Ressurss | Hind | Märkus |
     |---|---:|---|
