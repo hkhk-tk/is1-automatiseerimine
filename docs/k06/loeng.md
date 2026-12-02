@@ -169,6 +169,11 @@ Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel
 
 Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
 
+<figure markdown="span">
+  ![Lõpmatuse märk: vasak silmus CI, kus on kood, ehitus, test ja artefakt; parem silmus CD, kus on väljalase, paigaldus, käitus ja jälgimine. Iga muudatus läbib sama ringi](assets/k06_l_cicd_ring.png)
+  <figcaption>Joonis 6.4. CI ja CD on üks ring: jälgimine annab järgmise muudatuse (Talvik, 2026).</figcaption>
+</figure>
+
 ### Pidev integratsioon
 
 **Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab. Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i. Sama viga kuu aja pärast on uurimistöö.
@@ -193,7 +198,7 @@ Jez Humble ja David Farley kirjeldasid 2010. aastal raamatus *Continuous Deliver
 
 <figure markdown="span">
   ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
-  <figcaption>Joonis 6.4. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.5. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
 </figure>
 
 Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
@@ -257,7 +262,7 @@ AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation
 
 <figure markdown="span">
   ![Vasakul ilma reeglita: mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja masin 2 vastab](assets/k06_l_rike.png)
-  <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.6. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
 </figure>
 
 Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
