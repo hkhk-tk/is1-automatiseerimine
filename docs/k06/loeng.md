@@ -34,8 +34,8 @@ Kui sama koodi muudab mitu inimest, tuleb nende muudatused kokku panna. Seda nim
 Konveieriga näeb see välja nii: arendaja teeb push'i, GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond. Kõiki automaatseid samme koos nimetatakse **konveieriks** (pipeline). Mõte on sama, mis 1. kohtumisel Ansible'iga: käsitsi tehtud sammud kirjutatakse koodiks, mida saab üle vaadata ja mis käib iga kord ühtemoodi.
 
 <figure markdown="span">
-  ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
-  <figcaption>Joonis 6.1. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
+  ![CI/CD neli etappi: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io), paigaldus (OpenTofu, Kubernetes, Argo CD). CI katab etapid 1–2. Pidev tarne katab 1–3 ja tootmisse paigaldab inimene. Pidev paigaldus katab kõik neli automaatselt](assets/k06_t_cicd_kaardid.png)
+  <figcaption>Joonis 6.1. CI, pidev tarne ja pidev paigaldus (Talvik, 2026).</figcaption>
 </figure>
 
 GitHubis teeb seda **GitHub Actions**. Konveier kirjeldatakse YAML-failina kaustas `.github/workflows/`, nii et ka konveier on kood ja selle muudatus vaadatakse üle nagu iga teine muudatus ([GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions)). Fail on **töövoog** (workflow). Selle `on:` ütleb, millal töövoog käivitub, näiteks iga push'i järel. `jobs:` all on **tööd**, sammude rühmad, millest igaüks töötab ühes masinas, ja `runs-on:` nimetab selle masina ehk **runneri**. `ubuntu-latest` tähendab GitHubi uut virtuaalmasinat, mis kustutatakse pärast tööd. Iga **samm** on kas käsk (`run:`) või teise autori valmis tegevus ehk **action** (`uses:`).
@@ -83,9 +83,24 @@ Olgu tulemüüri reegel, mis avab andmebaasi pordi kogu internetile. Muudatus l�
 
 Konveier kontrollib vormingut ja süntaksit, käivitab testid ja turvaskänni ning ehitab image'i. Konveieri tulemust usaldatakse rohkem kui inimese pilku, seepärast peab teadma selle piire. Kui keegi arvab, et õnnestunud konveier tähendab korras muudatust, on põhjus see, et konveier näeb välja nagu tervikkontroll. Avatud port, vale masina tüüp või loogikaviga läheb läbi, kui nende kohta pole kontrolli. Sellepärast loeb teine inimene enne liitmist läbi nii koodi kui ka plaani.
 
+<figure markdown="span">
+  ![Konveieri neli kontrolli (süntaks, testid, turvaskänn, tõmmis) peatavad igaüks ühe vea. Andmebaas avatud internetti, vale masinatüüp ja loogikaviga lähevad läbi, sest nende jaoks kontrolli pole. Need leiab teine inimene, kes loeb koodi ja plaani](assets/k06_t_kontrolli_piirid.png)
+  <figcaption>Joonis 6.2. Konveier peatab ainult vead, mille jaoks on kontroll kirjutatud (Talvik, 2026).</figcaption>
+</figure>
+
 Teine nõue kontrollile on kiirus. Kui tulemust tuleb oodata pool tundi, hakkavad inimesed muudatusi kokku koguma ja kontrollist mööda minema. **Testpüramiid** soovitab palju väikeseid ja kiireid teste, vähem teenuste koostööd kontrollivaid teste ning väga vähe aeglaseid teste, mis käivad läbi kogu kasutaja tee ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)).
 
+<figure markdown="span">
+  ![Testipüramiid: ühikteste palju ja need võtavad sekundeid, teenuste koostöö teste vähem ja need võtavad minuteid, otsast lõpuni teste väga vähe ja need võtavad kümneid minuteid](assets/k06_t_testipuramiid.png)
+  <figcaption>Joonis 6.3. Testipüramiid: palju kiireid teste, vähe aeglasi (Talvik, 2026).</figcaption>
+</figure>
+
 Taristu koodi puhul käivitas 4. kohtumisel vormingu ja süntaksi kontrolli inimene enne plaani. Konveieris käivituvad need iga muudatuse järel. Lisaks loeb **staatiline analüüs** koodi ja leiab ohtlikud seaded enne, kui midagi luuakse: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on tööriistad nagu Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile. Skänner leiab, aga otsustab inimene.
+
+<figure markdown="span">
+  ![Checkov või Trivy loeb main.tf faili ja leiab: port 5432 avatud kõigile, ketas krüpteerimata, sildid puudu. Pilve võtmeid pole vaja. Inimene otsustab: paranda või põhjendatud erand](assets/k06_t_staatiline_analuus.png)
+  <figcaption>Joonis 6.4. Staatiline analüüs loeb ainult faile, otsuse teeb inimene (Talvik, 2026).</figcaption>
+</figure>
 
 ??? question "Leia viga: töövoog, mis ei saa ebaõnnestuda"
 
@@ -116,7 +131,7 @@ Pidevat paigaldust peetakse sageli kontrollimata koodi tootmisse laskmiseks, ses
 
 <figure markdown="span">
   ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI õnnestub, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
-  <figcaption>Joonis 6.2. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
+  <figcaption>Joonis 6.5. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
 Muudatuse serverisse jõudmiseks on kaks teed, mida 5. kohtumisel nähti. **Push-mudelis** saadab konveier muudatuse klastrisse või pilve ja hoiab selleks volitusi. **Pull-mudelis** ehk **GitOpsis** toob klastris töötav agent, näiteks Argo CD, muudatuse Gitist ise ja konveier klastri volitusi ei vaja. Agent võrdleb Gitis kirjeldatud olekut pidevalt tegelikuga ([OpenGitOps](https://opengitops.dev/)).
@@ -160,7 +175,7 @@ Rolli õigused valitakse **vähimate õiguste** põhimõtte järgi: igaüks saab
 
 <figure markdown="span">
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
-  <figcaption>Joonis 6.3. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
+  <figcaption>Joonis 6.6. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
 </figure>
 
 ??? question "Leia viga: võti töövoofailis"
