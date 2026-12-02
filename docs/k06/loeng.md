@@ -29,12 +29,12 @@ OpenTofu teab, mida ta lõi, sest see on kirjas **state'is**. 4. kohtumisel oli 
 
 Kui sama koodiga töötab kaks inimest, on kummalgi oma state. Kumbki peab oma state'i õigeks ja `apply` võib luua ressursid kaks korda või kustutada teise inimese tehtu. Kui arvuti kaob, kaob ka teadmine, mis pilves olemas on.
 
-<figure markdown="span">
-  ![Vasakul kaks inimest, kummalgi oma state, mõlemad muudavad AWS-i. Paremal üks S3 bucket, krüpteeritud ja versioonidega, ning lukk: inimene A teeb apply, inimene B ootab](assets/k06_l_state.png)
-  <figcaption>Joonis 6.1. State kahes kohas ja state ühes kohas lukuga (Talvik, 2026).</figcaption>
-</figure>
-
 Ettevõttes on state ühes kohas, näiteks S3-s. Bucket hoiab iga muudatust eraldi versioonina, nii et vigast state'i saab taastada. **Lukk** tähendab, et `apply` ajal ei saa keegi teine state'i muuta. Alates OpenTofu 1.10-st on lukk S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
+
+<figure markdown="span">
+  ![Jadajoonis viie veeruga: apply, teine apply, lukufail .tflock, terraform.tfstate ja AWS. Apply loob lukufaili, loeb state'i, muudab ressursse, kirjutab state'i uue versiooni ja kustutab lukufaili. Teine apply proovib samal ajal lukufaili luua ja saab vea Error acquiring the state lock](assets/k06_l_state.png)
+  <figcaption>Joonis 6.1. Apply sammud, kui state ja lukk on S3-s (Talvik, 2026).</figcaption>
+</figure>
 
 **Terragrunt** on tööriist OpenTofu ümber ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Üks fail `root.hcl` ütleb, kus on state, ja kõik kaustad kasutavad seda. Kood on **moodulites**, mis ei tea, kus neid kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega konkreetne keskkond töötab. Uus keskkond on üks uus fail.
 
@@ -83,14 +83,14 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 
 Ligipääs on küsimus, mis jäi eelmisest osast. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle kiiresti ja kasutavad sinu kontot.
 
-<figure markdown="span">
-  ![Vasakul töövoofail, milles on püsiv võti AKIA: kehtib igavesti ja Gitis näeb seda igaüks. Paremal GitHub tõendab AWS-ile, et töö tuleb sellest repositooriumist, saab rolli ja ühetunnised ajutised volitused](assets/k06_l_oidc.png)
-  <figcaption>Joonis 6.3. Püsiv võti ja ajutised volitused (Talvik, 2026).</figcaption>
-</figure>
-
 Valik on **ajutised volitused**, mis kehtivad mõne tunni ja aeguvad ise. Inimene saab need brauseris sisse logides: `aws login` loob sessiooni ([AWS CLI sisselogimise juhend](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
 
 Masin saab ajutised volitused **rollist**. Konveier tõendab **OIDC**-ga, et töö tuleb just sellest repositooriumist, ja saab rolli ajutised volitused ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). Koodis ega seadetes pole midagi, mida varastada. Roll lubab ainult seda, mida tööks vaja ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
+
+<figure markdown="span">
+  ![Jadajoonis: GitHub Actionsi töö küsib GitHubilt tõendi, mis ütleb, millisest repositooriumist ja harust töö tuleb. Töö vahetab tõendi AWS STS-is volituste vastu. STS kontrollib, kas rolli k06-ci tingimus lubab seda repositooriumi, ja annab tunniks ajutised volitused. Nendega loeb tofu plan, mis pilves on](assets/k06_l_oidc.png)
+  <figcaption>Joonis 6.3. Kuidas konveier saab AWS-is ajutised volitused ilma võtmeta (Talvik, 2026).</figcaption>
+</figure>
 
 ```hcl title="k06-aws/moodulid/alus/main.tf"
 Condition = {
