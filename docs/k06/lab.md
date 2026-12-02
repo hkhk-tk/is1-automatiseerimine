@@ -19,7 +19,7 @@ Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on
 Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osades 9 ja 10 lisad kontrolli ja koristuse. Tulemus on joonisel.
 
 <figure markdown="span">
-  ![Koormusjaotur saadab kasutaja päringud pordilt 80 tootmisse ja pordilt 81 staging'usse. AWS-i regioonis eu-north-1 on k3s server ja kolm töösõlme. Nimeruumides production ja staging töötab Labori seis viie teenusena. Haldus käib SSM-tunneli kaudu, state on S3-s ja konveier on GitHub Actions](assets/k06_arhitektuur.png)
+  ![Kasutaja läheb koormusjaoturisse: port 80 suunab production'i NodePorti 30080, port 81 staging'u NodePorti 30081. AWS-i regioonis eu-north-1 on k3s klaster: server ja töösõlmed too1, too2, too3, kõik t3.small. Production'is töötab Labori seis kahe app01 ja web01 koopiaga ning db01, mc01, rmq01; staging'us igaüks ühe koopiaga. Kõik tekib Terragrundi koodist ühe apply'ga, state on S3-s lukuga ja GitHub Actions kontrollib iga push'i](assets/k06_arhitektuur.png)
   <figcaption>Joonis 6.1. Mida täna ehitad (Talvik, 2026).</figcaption>
 </figure>
 
@@ -290,8 +290,8 @@ aws ec2 delete-security-group --group-name k06-kasitsi
 Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keegi sinna sisse logiks.
 
 <figure markdown="span">
-  ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
-  <figcaption>Joonis 6.5. OpenTofu loob AWS-i security groupi ja masina, masin kulutab krediiti, kuni `destroy` selle kustutab (Talvik, 2026).</figcaption>
+  ![Võrdlus. Osa 3, käsitsi: käskudega luuakse security group, võtmepaar ja masin; järgmine kord kõik uuesti ja keegi ei näe, mida tehti. Osa 4, koodiga: main.tf, tofu plan näitab ette 6 to add, tofu apply loob grupi, võtme ja masina, user_data paigaldab nginxi ja lehe](assets/k06_aws_tofu.png)
+  <figcaption>Joonis 6.5. Sama masin käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
@@ -635,6 +635,11 @@ terragrunt plan -lock-timeout=0s
     ```
 
     Teine käsk ei pääse state'i juurde, kuni esimene töötab. Vasta esimeses terminalis `no`.
+
+<figure markdown="span">
+  ![Enne on state fail yksik/terraform.tfstate control'is, lukuta. terragrunt state push viib selle S3 bucketisse k06-state-<konto>, seadistus on root.hcl-is ja use_lockfile = true. Kui terminalis 1 käib terragrunt apply, saab terminal 2 plan'i peale vea Error acquiring the state lock](assets/k06_t_terragrunt_state.png)
+  <figcaption>Joonis 6.6. State liigub control'ist S3-sse ja saab luku (Talvik, 2026).</figcaption>
+</figure>
 
 ### 5.7 Vana kaust ja masin ära
 
@@ -1038,7 +1043,7 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
 
 <figure markdown="span">
   ![Labori seis tootmises: pealkiri Minu labori seis, demoõppija nimi ja IS1-26, tabel Tulemusi veel pole, all labori-seis 1.1.0](assets/k06_laboriseis.png)
-  <figcaption>Joonis 6.6. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
+  <figcaption>Joonis 6.7. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
 ```bash
@@ -1081,6 +1086,11 @@ exit
 
 Tunnel suunab control'i pordi 8080 serveri pordile 30082, kus Headlamp töötab. VS Code näeb, et control'is avati port, ja suunab selle sinu arvutisse (vahekaart **Ports**).
 
+<figure markdown="span">
+  ![Brauser avab localhost:8080. Control'is hoiab aws ssm tunnelit lahti, ühendus käib AWS Session Manageri kaudu serveri porti 30082, kus töötab Headlamp ainult lugemiseks. SSH-porti pole avatud](assets/k06_t_ssm_tunnel.png)
+  <figcaption>Joonis 6.8. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
+</figure>
+
 ```bash
 aws ssm start-session --target $(terragrunt output -raw server_id) \
   --document-name AWS-StartPortForwardingSession \
@@ -1100,7 +1110,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
-  <figcaption>Joonis 6.7. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
+  <figcaption>Joonis 6.9. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
 </figure>
 
 ??? success "Oodatav tulemus"
@@ -1155,6 +1165,11 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
 ### 8.3 Parandus koodis
 
 `topologySpreadConstraints` jagab koopiad eri masinatele. `tolerationSeconds: 30` tõstab pod'i rikkis sõlmelt 30 sekundiga, mitte 5 minutiga.
+
+<figure markdown="span">
+  ![Enne parandust on mõlemad app01 koopiad masinas too1. Kui too1 kustutatakse, on tootmine umbes 5 minutit maas. Pärast parandust on app01 koopiad eri masinates, teine koopia vastab ja 30 sekundi pärast tõstetakse pod'id ümber. Parandus tehakse koodis ja rakendatakse terragrunt apply'ga](assets/k06_t_rikkekatse.png)
+  <figcaption>Joonis 6.10. Rikkekatse enne ja pärast koopiate jaotamist (Talvik, 2026).</figcaption>
+</figure>
 
 ??? example "Ülesanne: `labseis.yaml.tftpl`, Deployment'ides `app01` ja `web01`"
 
@@ -1296,8 +1311,8 @@ Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõ
 Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
 
 <figure markdown="span">
-  ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.8. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+  ![Kaks rida. Käsitsi: loo konsoolis, kasuta, otsi üles ja kustuta ükshaaval, midagi jääb ununema. Koodiga: apply, kasuta, destroy, state on tühi ja kõik on läinud](assets/k06_t_elutsykkel.png)
+  <figcaption>Joonis 6.11. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 ??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
