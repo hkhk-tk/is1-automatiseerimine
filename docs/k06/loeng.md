@@ -1,180 +1,102 @@
 ---
 tags:
+  - Terragrunt
   - OpenTofu
-  - Pilv
-  - GitHub Actions
+  - Kubernetes
+  - AWS
+  - CI/CD
 ---
 
-# Loeng: sama kood igas keskkonnas ja automaatne kontroll
+# Loeng: automaatika, mis töötab ilma inimeseta
 
-4\. kohtumisel lõi OpenTofu virtuaalmasinad kooli Proxmoxis. Täna kasutad sama koodi ja sama töökäiku teises keskkonnas, AWS-i pilves. Näed, mis vahetub ja mis jääb samaks. Teises osas paned GitHubi koodi iga muudatuse järel ise kontrollima.
+4\. kohtumisel lõi OpenTofu masinad Proxmoxis ja 5. kohtumisel hoidis Kubernetes rakenduse töös. Mõlemal korral istus keegi terminali taga ja vaatas tulemust. Tööl käivitub automaatika ka siis, kui keegi ei vaata: konveier öösel, masin, mis kaob nädalavahetusel, töökaaslane, kes teeb samal ajal sama muudatust.
 
-AWS ja GitHub on tänased näited. Sama mõte kehtib Azure'i, Google Cloudi, VMware'i ja GitLabi kohta.
+Tänase loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see töötaks ilma inimeseta ohutult?** Iga osa vastab sellele ühe nurga alt. Näited tulevad praktikumist: Labori seis kolib AWS-i Kubernetese klastrisse.
 
 ??? abstract "Õpiväljundid"
 
     Pärast loengut ja praktikumi oskad:
 
-    - selgitada, mida annab see, et sama kood töötab eri platvormidel, ja mis provideri vahetusel muutub;
-    - selgitada, miks koodiga loodud taristut saab korrata ja jääkideta kustutada, aga käsitsi loodut mitte;
-    - selgitada, miks masin peab olema pärast loomist kohe valmis, ilma et keegi sinna sisse logiks;
-    - selgitada, kuidas automaatika saab õigused ilma püsiva võtmeta;
-    - selgitada, miks koristus on pilves automaatika osa;
-    - selgitada, mida annab automaatne kontroll iga muudatuse järel, ja nimetada töövoo osad.
+    - selgitada, miks state peab olema ühes kohas ja lukuga ning kuidas Terragrunt seda korraldab;
+    - selgitada, kuidas automaatika saab pilves õigused ilma püsiva võtmeta;
+    - eristada CI-d ja CD-d ning nimetada GitHub Actionsi töövoo osad;
+    - selgitada, miks kaks koopiat ei taga rikkekindlust ja mis seda tagab;
+    - selgitada, miks koristus on automaatika osa.
 
-## 1. Üks kood, mitu platvormi
+## 1. Kus on tõde
 
-**Mis see on.** OpenTofu ei tea ise midagi Proxmoxist ega AWS-ist. Platvormiga räägib **provider**, mis tõlgib koodi ressursid selle platvormi API päringuteks. 4. kohtumisel oli provider `bpg/proxmox`, täna on `hashicorp/aws`. Keel, töökäik `init → plan → apply → destroy` ja state jäävad samaks.
-
-**Mis oli enne.** Igal platvormil oli oma tööriist: Proxmoxi veebiliides, VMware'i PowerCLI skriptid, AWS-i konsool. Iga tööriista jaoks oli vaja eraldi oskust ja iga platvormi seadistus oli eri kujul kirjas, kui üldse.
-
-**Mis on praegu.** Provider on olemas peaaegu igale platvormile, millel on API: pilved, virtualiseerimine, DNS, tulemüürid ja ka GitHub ise. Need on [OpenTofu registris](https://search.opentofu.org/providers). Ühe oskusega saad hallata mitut keskkonda ja muudatust saab enne käivitamist üle vaadata.
-
-**Kuhu see läheb.** Ettevõttes on tavaliselt oma serveriruum ja üks või mitu pilve korraga. Sama kood ja sama konveier haldavad neid kõiki ning platvormi vahetamine ei tähenda uue tööriista õppimist.
+OpenTofu teab, mida ta lõi, sest see on kirjas **state'is**. 4. kohtumisel oli state sinu kaustas. Üksi töötades on see piisav. Kui sama koodiga töötab kaks inimest, on kummalgi oma state. Kumbki usub, et tema oma on õige, ja `apply` võib luua asju topelt või kustutada teise inimese tehtu. Kui arvuti kaob, kaob ka teadmine, mis pilves olemas on.
 
 <figure markdown="span">
-  ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
-  <figcaption>Joonis 6.1. Sama töökäik mis 4. kohtumisel, ainult provider saadab päringud AWS-i (Talvik, 2026).</figcaption>
+  ![Vasakul kaks inimest, kummalgi oma state, mõlemad muudavad AWS-i. Paremal üks S3 bucket, krüpteeritud ja versioonidega, ning lukk: inimene A teeb apply, inimene B ootab](assets/k06_l_state.png)
+  <figcaption>Joonis 6.1. State kahes kohas ja state ühes kohas lukuga (Talvik, 2026).</figcaption>
 </figure>
 
-Võrdle 4. kohtumise koodi tänasega:
+Ettevõttes on state ühes kohas, näiteks S3-s. Bucket hoiab iga muudatust eraldi versioonina, nii et vigast state'i saab taastada. **Lukk** tähendab, et `apply` ajal ei saa keegi teine state'i muuta. Alates OpenTofu 1.10-st on lukk S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
 
-| | 4. kohtumine, Proxmox | 6. kohtumine, AWS |
-|---|---|---|
-| provider | `bpg/proxmox` | `hashicorp/aws` |
-| kuhu ühendub | `PROXMOX_VE_ENDPOINT` ja token | `region` ja sisselogimise profiil |
-| mall | `data "proxmox_virtual_environment_vms"` | `data "aws_ssm_parameter"` (Ubuntu AMI) |
-| masin | `resource "proxmox_virtual_environment_vm"` | `resource "aws_instance"` |
-| masina esimene käivitus | cloud-init | `user_data`, mida käivitab sama cloud-init |
-| töökäik | `init`, `plan`, `apply`, `destroy` | sama |
+**Terragrunt** on tööriist OpenTofu ümber ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Üks fail `root.hcl` ütleb, kus on state, ja kõik kaustad kasutavad seda. Kood on **moodulites**, mis ei tea, kus neid kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega konkreetne keskkond töötab. Uus keskkond on üks uus fail.
 
-*Tabel 6.1. Mis provideri vahetusel muutub.*
+```hcl title="k06-aws/root.hcl"
+config = {
+  bucket       = "k06-state-${get_aws_account_id()}"
+  key          = "${path_relative_to_include()}/terraform.tfstate"
+  encrypt      = true
+  use_lockfile = true
+}
+```
 
-**Ressurss** (`resource`) on asi, mille OpenTofu loob ja kustutab. **Andmeallikas** (`data`) loeb platvormilt olemasolevat infot, näiteks uusima Ubuntu malli numbri, ja midagi ei loo. Seepärast ei ole AMI number koodis kirjas: see vananeb ja on igas regioonis eri.
+<figure markdown="span">
+  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Need kasutavad mooduleid moodulid/alus ja moodulid/klaster. run --all apply teeb kõigepealt aluse, siis klastri](assets/k06_l_terragrunt.png)
+  <figcaption>Joonis 6.2. Ühine fail, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
+</figure>
 
-Ühes koodis võib olla mitu providerit korraga. Näiteks loob `hashicorp/aws` masina ja `hashicorp/local` kirjutab selle IP-aadressi Ansible'i inventory faili, nagu tegid 4. kohtumisel. Sama koodiga saab luua masina, panna DNS-kirje ja käivitada konteineri: iga osa jaoks on oma provider, töökäik on üks.
+Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab, kolitakse state ümber. Kolimisel on üks ohtlik hetk: uus state on tühi. Proovis näitas `plan` sel hetkel `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
 
 ??? question "Leia viga: näide internetist"
 
-    [Üks Terraformi õpetus](https://faun.pub/deploying-a-docker-image-to-an-ecs-cluster-using-terraform-8aa86e91eeaa) paneb Dockeri konteineri AWS-i konteineriteenusesse ECS. Koodis on kaks providerit:
+    [Üks EKS-i õpetus](https://mahira-technology.medium.com/orchestrating-the-cloud-a-comprehensive-guide-to-creating-an-aws-eks-cluster-with-terraform-b54b44c6b4f3) hoiab state'i nii:
 
     ```hcl
-    provider "aws" {
-      region  = "us-east-1"
-      profile = "default"
-    }
-    provider "docker" {}
-
-    resource "aws_subnet" "public_subnet_1" {
-      availability_zone = "us-east-1a"
-    }
-    resource "aws_subnet" "public_subnet_2" {
-      availability_zone = "us-east-1a"
-    }
-    resource "docker_image" "centos" {
-      name = "centos:latest"
+    backend "s3" {
+      bucket         = "Your S3 Bucket Name"
+      key            = "eks_cluster/terraform.tfstate"
+      region         = "us-east-1"
+      dynamodb_table = "Your DYNAMO-DB Table Name"
     }
     ```
 
-    Koodis on vähemalt kolm viga. Leia need.
+    Samas koodis on klaster `role_arn = aws_iam_role.iam-role-eks-cluster.arn`, aga roll on defineeritud nimega `eks-cluster-role`. Mida märkad?
 
     ??? success "Vastus"
 
-        - **Kaks alamvõrku on samas käideldavustsoonis** `us-east-1a`. Kahe alamvõrgu mõte on, et rakendus töötab ka ühe andmekeskuse rikke ajal. Selleks peavad need olema eri tsoonides.
-        - **`centos:latest`**: silt `latest` muutub ajas ja CentOS Linuxi tugi on lõppenud. Kasuta kindlat versiooni, nagu 3. kohtumisel.
-        - **`docker_image` laadib image'i sinu masinasse**, mitte AWS-i. ECS võtab image'i registry'st, näiteks AWS-i ECR-ist, nii et see ressurss ei aita konteinerit pilves käivitada.
-        - **Regioon on Ameerikas** ja profiil on koodi kirjutatud. Profiili nimi kuulub keskkonnamuutujasse `AWS_PROFILE`, sest igaühel on see eri.
+        Kõigepealt see, et viide on ressursile, mida koodis pole: `tofu validate` annab vea ja kood ei ole kunagi töötanud. Lukk on eraldi DynamoDB tabelis, mille peab enne ise looma. Uuemates versioonides saab luku panna S3-sse endasse (`use_lockfile = true`) ja lisatabelit pole vaja. Bucketi nimi on koodi kirjutatud. Terragrunti `root.hcl` paneb nime ühte kohta ja arvutab selle konto numbrist.
 
-??? info "AWS-i mõisted, mida praktikum kasutab"
+**Hind:** state on nüüd kriitiline. Kes sellele ja kontole ligi pääseb, saab muuta kõike.
 
-    | Mõiste | Mis see on | Vaste kooli laboris |
-    |---|---|---|
-    | regioon | andmekeskuste rühm ühes linnas, kursusel `eu-north-1` (Stockholm) | Proxmoxi klaster |
-    | **EC2** | virtuaalmasinate teenus, üks masin on *instance* | Proxmoxi VM |
-    | **AMI** | operatsioonisüsteemi mall | Proxmoxi mall |
-    | instance type | masina suurus, näiteks `t3.micro` (2 vCPU, 1 GB) | CPU ja mälu seadistus |
-    | **security group** | masina tulemüür, vaikimisi on kõik sissetulev keelatud | `ufw` masinas |
-    | võtmepaar | avalik SSH-võti, mille AWS paneb masinasse | cloud-init `ssh_keys` |
+**Praktikumis:** osa 5, nõuded 1 ja 2. Kolid osa 4 masina Terragrunti, näed tühja state'i hoiatust ja lukku.
 
-    Regiooni ressursid on eraldi: Stockholmis loodud masinat Frankfurdi regioonis ei näe. Kõik teenused: [AWS-i ülevaade](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html).
+## 2. Ligipääs ilma võtmeta
 
-??? question "Kontrolli ennast"
+Ligipääs on küsimus, mis jäi eelmisest osast. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle kiiresti ja kasutavad sinu kontot.
 
-    Ettevõte kolib ühe rakenduse Proxmoxist AWS-i. Mida peab OpenTofu koodis muutma?
+<figure markdown="span">
+  ![Vasakul töövoofail, milles on püsiv võti AKIA: kehtib igavesti ja Gitis näeb seda igaüks. Paremal GitHub tõendab AWS-ile, et töö tuleb sellest repositooriumist, saab rolli ja ühetunnise sessiooni](assets/k06_l_oidc.png)
+  <figcaption>Joonis 6.3. Püsiv võti ja lühiajaline luba (Talvik, 2026).</figcaption>
+</figure>
 
-    - A. Kogu koodi, sest AWS-il on oma keel.
-    - B. Provideri ja ressursside tüübid, töökäik jääb samaks.
-    - C. Mitte midagi, OpenTofu leiab platvormi ise.
+Valik on lühiajaline luba. Inimene logib sisse brauseri kaudu (`aws login`) ja saab mõneks tunniks kehtiva sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)). Masin saab õigused **rollist**. Konveier tõendab **OIDC**-ga, et töö tuleb just sellest repositooriumist, ja saab rolli sessiooni ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). Koodis ega seadetes pole midagi, mida varastada. Roll lubab ainult seda, mida tööks vaja ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
 
-    ??? success "Vastus"
+```hcl title="k06-aws/moodulid/alus/main.tf"
+Condition = {
+  StringLike = { "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*" }
+}
+```
 
-        B. Keel ja töökäik on samad, aga iga platvormi ressursil on oma nimi ja argumendid, sest platvormid on erinevad.
-
-## 2. Kood mäletab, mida ta lõi
-
-Masina saab luua ka AWS-i käsurea tööriistaga: `aws ec2 run-instances`. Käsk teeb ühe toimingu ega tea, mis kontol juba olemas on. Kui käivitad sama käsu teist korda, tekib teine masin. Masina ID pead ise üles kirjutama, sest ilma selleta ei saa masinat kustutada.
-
-OpenTofu kirjeldab **soovitud olekut** ja hoiab state'is meeles, mida ta lõi. Teine `apply` võrdleb koodi state'i ja tegeliku olukorraga ning ütleb `No changes`. Kood on **idempotentne**: korduv käivitus ei muuda midagi, kui muuta pole vaja.
-
-OpenTofu teab ka, mis millest sõltub. Masina koodis on viide `aws_security_group.web.id`, seega luuakse kõigepealt tulemüür ja siis masin. `destroy` kustutab vastupidises järjekorras. Käsitsi pead järjekorda ise teadma. Kui proovid kustutada tulemüüri, mida masin veel kasutab, vastab AWS veaga `DependencyViolation`.
-
-| | Käsk (`aws` CLI) | Kood (OpenTofu) |
-|---|---|---|
-| teine käivitus | teeb teise masina | `No changes` |
-| mis on loodud | pead ise meeles pidama | state'is kirjas |
-| järjekord | pead ise teadma | viidetest |
-| kustutamine | iga ressurss eraldi, õiges järjekorras | üks `destroy` |
-
-*Tabel 6.2. Mida annab kood käskude ees.*
-
-??? question "Kontrolli ennast"
-
-    Käivitasid skripti, milles on `aws ec2 run-instances`, kaks korda. Mitu masinat töötab?
-
-    - A. Üks, AWS tunneb sama käsu ära.
-    - B. Kaks, iga käsk teeb uue masina.
-    - C. Null, teine käsk kustutab esimese.
-
-    ??? success "Vastus"
-
-        B. Käsk ei võrdle midagi, see ainult teeb. Võrdlemine on OpenTofu töö.
-
-## 3. Masin on kohe valmis
-
-Kui masin on loodud, peab see kohe tööd tegema. Keegi ei logi sisse ega paigalda käsitsi pakette, sest siis oleks iga masin natuke erinev. 4. kohtumisel pani cloud-init masinasse kasutaja ja võtme. AWS-is annab sama võimaluse **`user_data`**: skript, mille masin käivitab esimesel käivitusel.
-
-Praktikumis paigaldab `user_data` nginxi ja kirjutab lehe „Tere pilvest!“. Kui `apply` on lõppenud ja masin käivitunud, vastab leht ilma ühegi käsitsi sammuta.
-
-`user_data` käivitub ainult esimesel käivitusel. Kui skripti muudad, ei tee töötav masin seda uuesti. Seepärast ütleb `user_data_replace_on_change = true`, et muudatuse korral tehakse uus masin. Masinat ei parandata, see asendatakse. Sama mõtet nägid 3. kohtumisel konteineritega ja 5. kohtumisel pod'idega.
-
-## 4. Automaatika õigused ilma püsiva võtmeta
-
-OpenTofu, skript või konveier vajab platvormil õigusi. Lihtsaim on anda neile **püsiv võti** (AWS-is *access key*): kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle minutitega ja kasutavad sinu kontot. Enamik pilve turvaintsidente algab lekkinud võtmest või liiga avatud tulemüürist.
-
-Seepärast antakse automaatikale **ajutine sessioon**, mis aegub ise:
-
-- Inimene logib käsureal sisse brauseri kaudu: `aws login` annab mõneks tunniks kehtiva sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
-- Masin või konveier saab õigused **rolli** kaudu. Rollil pole parooli ega võtit, kasutaja saab sellelt ajutised võtmed. GitHub Actions tõendab AWS-ile **OIDC**-ga, mis repositooriumist töö tuleb, ja saab rolli sessiooni.
-- Sama roll lubab masinasse siseneda ilma SSH-võtme ja avatud pordita 22: AWS-i **Session Manager** avab terminali rolli õigustega.
-
-Koodis ei ole ühtegi võtit. Provider otsib volitusi kindlas järjekorras ja kasutab esimesi, mis leiab ([AWS-i provideri autentimine](https://search.opentofu.org/provider/hashicorp/aws/latest#authentication-and-configuration)). Praktikumis ütleb muutuja `AWS_PROFILE`, et volitused tulevad `aws login` sessioonist.
-
-??? note "Tabel 6.3. Kust AWS-i provider volitused võtab"
-
-    | Järjekord | Kust | Turvaline? |
-    |---|---|---|
-    | 1 | `access_key` ja `secret_key` plokis `provider "aws"` | ei: võti on koodis ja läheb Giti |
-    | 2 | keskkonnamuutujad `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | ainult siis, kui võtmed on ajutised |
-    | 3 | profiil failis `~/.aws/config`, nimi muutujast `AWS_PROFILE` | jah, kui profiil annab ajutised võtmed |
-    | 4 | masina või GitHub Actionsi roll | jah: ajutised võtmed uuenevad ise |
-
-**Vähimate õiguste põhimõte:** igal kasutajal ja programmil on ainult need õigused, mida ta oma tööks vajab. Kursusel töötad rolliga, millel on peaaegu kõik õigused, sest õpid. Tootmises on konveieril ainult nende teenuste õigused, mida see kasutab ([IAM best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Konto omaniku (*root*) kontoga igapäevast tööd ei tehta.
-
-Ettevõttes on sageli mitu AWS-i kontot ja palju töötajaid. Siis logitakse sisse ettevõtte kontoga (**SSO**, AWS-is IAM Identity Center) ja lahkunud töötaja konto suletakse ühes kohas.
+Sama mõte kehtib halduse kohta. Klastri masinatel pole SSH-võtit ega avatud porti 22. **Session Manager** avab terminali rolli õigustega ja iga sessioon jääb AWS-i logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Rakenduse paroole ei ole koodis ega state'is: need luuakse klastris käivitamisel.
 
 ??? question "Leia viga"
 
-    Arendaja tahab, et GitHub Actions saaks EC2 masinaid luua. Ta teeb oma kasutajale püsiva võtme ja kirjutab selle töövoofaili:
+    Arendaja tahab, et GitHub Actions saaks masinaid luua. Ta kirjutab oma võtme töövoofaili:
 
     ```yaml
     env:
@@ -182,140 +104,142 @@ Ettevõttes on sageli mitu AWS-i kontot ja palju töötajaid. Siis logitakse sis
       AWS_SECRET_ACCESS_KEY: wJalr...
     ```
 
-    Mis on valesti ja kuidas peaks?
-
     ??? success "Vastus"
 
-        Võti on Gitis ja kõik, kes repositooriumi näevad, saavad selle. Võti kehtib, kuni see kustutatakse, ja sellel on arendaja kõik õigused. Õige on teha roll ainult EC2 õigustega ja lubada GitHub Actionsil seda rolli kasutada OIDC kaudu. Siis saab töövoog iga käivituse jaoks ajutise sessiooni.
+        Võti on Gitis ja seda näeb igaüks, kellel on repositooriumile ligipääs. Võti kehtib, kuni see kustutatakse, ja sellel on arendaja kõik õigused. Õige on roll ainult vajalike õigustega, mida tohib kasutada ainult see repositoorium OIDC kaudu.
 
-## 5. Koristus on automaatika osa
+**Hind:** automaatika muudab nüüd taristut ilma inimeseta. Kes kontrollib, et muudatus on õige?
 
-Kooli laboris unustatud masin võtab ainult mälu. Pilves maksad iga tunni eest, mil ressurss on olemas, ka siis, kui seda ei kasutata. Unustatud masin töötab nädalaid ja arve kasvab vaikselt.
+**Praktikumis:** osad 2 ja 7, nõuded 5 ja 6. Logid sisse `aws login`-iga, haldad klastrit SSM-tunneli kaudu ja Headlampis on ainult vaatamisõigus.
 
-Seepärast on koristus automaatika osa, mitte töö lõpus meelde tulev samm:
+## 3. Iga muudatus kontrollitakse
 
-- **Sildid.** `default_tags` paneb igale ressursile sildi `Project = "labseis"`. Sildi järgi leiab skript või inimene kõik üles.
-- **`destroy`.** Mida kood lõi, selle kood kustutab. Käsitsi loodut OpenTofu ei tea.
-- **Kontroll.** Skript `cloud/aws-leftovers.sh` otsib kontolt kõike, mis maksab, ka seda, mida kood ei loonud.
-- **Häire.** Eelarvehäire saadab e-kirja, kui kulu ületab piiri. Häire ei peata midagi, see ainult teatab.
-
-??? note "Tabel 6.4. Mis maksab ja kui palju"
-
-    | Ressurss | Umbes tunnis | Märkus |
-    |---|---:|---|
-    | t3.micro masin | 1,1 senti | maksab ka siis, kui seda ei kasutata |
-    | avalik IPv4-aadress | 0,5 senti | iga aadress eraldi |
-    | NAT gateway | 4,6 senti ja andmed | kõige sagedasem üllatus arvel |
-    | EKS klaster | 10 senti | ainult juhtimise osa, masinad lisaks |
-
-    Hinnad on Stockholmi regioonis. Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/). Kursusel kasutad Free plani krediiti: [AWS-i konto juhend](aws-konto.md).
-
-??? question "Leia viga: näide internetist"
-
-    [Üks OpenTofu sissejuhatus](https://medium.com/@prayag-sangode/opentofu-e21206cedab7) loob EC2 masina nii:
-
-    ```bash
-    export AWS_ACCESS_KEY_ID="<replace-me>"
-    export AWS_SECRET_ACCESS_KEY="<replace-me>"
-    ```
-
-    ```hcl
-    provider "aws" {
-      region = "us-east-1"
-    }
-
-    resource "aws_instance" "my_instance" {
-      ami           = "ami-0261755bbcb8c4a84"   # Ubuntu 20 AMI ID (us-east-1)
-      instance_type = "t2.micro"
-    }
-    ```
-
-    Kood töötab. Mida peaksid muutma, enne kui seda oma kontol kasutad?
-
-    ??? success "Vastus"
-
-        - **Püsivad võtmed** keskkonnamuutujates jäävad shelli ajalukku ja kehtivad, kuni need kustutatakse. Kasuta `aws login`-it ja profiili.
-        - **AMI number on koodis kirjas.** See kehtib ainult ühes regioonis ja vananeb. Võta AMI andmeallikaga.
-        - **Silte pole.** Ilma siltideta on masinat hiljem raske leida ja koristada.
-        - **Regioon** on Ameerikas. Euroopa andmete jaoks vali Euroopa regioon.
-
-## 6. Iga muudatus kontrollitakse ise
-
-**Mis see on.** **Pidev integreerimine** (CI, continuous integration) tähendab, et iga muudatus Gitis kontrollitakse automaatselt kohe pärast push'i. Viga leitakse enne, kui keegi koodi käivitab, ja tulemust näeb kogu meeskond. Tänane näide on **GitHub Actions**: kontrolli kirjeldab **töövoofail** kaustas `.github/workflows/` ja GitHub käivitab selle oma masinas.
-
-**Mis oli enne.** Kontrollid tegi oma server, kõige sagedamini Jenkins. Selle paigaldas ja hoidis töös administraator: uuendused, pluginad ja kettaruum. Paljudes meeskondades kontrolliti koodi ainult siis, kui keegi selle meelde tuletas.
-
-**Mis on praegu.** CI on koodihoidla osa. GitHub Actions avati kõigile 2019. aastal ja GitLabis on sama asi GitLab CI. Serverit pole vaja hallata: iga töö saab uue puhta virtuaalmasina ja kaob pärast tööd. Tasuta paketis on igas kuus kindel arv minuteid. Oma masinas saab käivitada ka oma runneri.
-
-**Kuhu see läheb.** Sama töövoog, mis koodi kontrollib, viib muudatuse ka serverisse või pilve (CD, pidev tarne). Pilve sisselogimiseks ei hoita püsivaid võtmeid, vaid kasutatakse OIDC-d nagu 4. osas. 7. kohtumisel teed konveieri, mis seadistab web01.
+Muudatust kontrollib masin, enne kui see jõuab pilve. **CI** (continuous integration, pidev integreerimine) tähendab, et iga push käivitab kohe kontrolli: vorming, süntaks, testid, image'i ehitus. **CD** (continuous delivery, pidev tarne) tähendab, et kontrollitud muudatus viiakse ise testkeskkonda ja inimese kinnitusel tootmisse. Täna teed CI, 7. kohtumisel CD.
 
 <figure markdown="span">
-  ![Git push kausta k06-aws käivitab GitHubi runneris kolm tööd järjest: nali (Chuck Norris), tofu (fmt ja validate) ja teata, mis töötab alati. Teata saadab Discordi kas nalja või hoiatuse. needs: üks töö ootab teist, igaüks oma masinas](assets/k06_actions.svg)
-  <figcaption>Joonis 6.2. Praktikumi töövoos on kolm tööd, `needs` paneb need järjest (Talvik, 2026).</figcaption>
+  ![Push, test, ehitus ja skänn on CI ehk K6 GitHub Actions. Staging ja tootmine nupuvajutusega on CD ehk K7 GitLab CI. Viga peatub esimeses punases sammus](assets/k06_l_cicd.png)
+  <figcaption>Joonis 6.4. CI kontrollib, CD viib serverisse (Talvik, 2026).</figcaption>
 </figure>
 
-Töövoo osad:
+Enne CI-d kontrollis koodi inimene, kui meelde tuli, või Jenkins ettevõtte oma serveris. Praegu on CI koodihoidla osa: GitHub Actions avati kõigile 2019. aastal, GitLabis on sama GitLab CI. Sa oled GitHub Actionsit juba näinud: kui teed tag'i `k05`, ehitab see Classroom 50 tulemuse.
 
-- **Sündmus** (`on:`) ütleb, millal töövoog käivitub, näiteks `push`. Võti `paths` piirab käivitust: töövoog käivitub ainult siis, kui muutus kindel kaust.
-- **Töö** (`jobs:`) käivitub oma masinas. Tööd käivituvad vaikimisi korraga. Võti `needs` paneb töö ootama, kuni eelmine on valmis.
-- **Samm** (`steps:`) on üks käsk (`run:`) või valmis tegevus (`uses:`). Näiteks `actions/checkout` toob repositooriumi koodi runnerisse.
-- **Runner** on masin, kus töö käivitub. GitHubi runneris on operatsioonisüsteem ja levinud tööriistad, sinu koodi seal pole enne, kui `checkout` selle toob.
-- **Saladus** (secret) hoitakse repositooriumi seadetes ja töövoog loeb seda kujul `${{ secrets.NIMI }}`. Logis näitab GitHub saladuse asemel `***`.
+GitHub Actionsi töövoog on fail kaustas `.github/workflows/` ([GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions)). **Sündmus** (`on: push`) käivitab töövoo. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**. **Sammud** (`steps`) on käsud järjest. `needs` paneb töö ootama eelmist.
 
-CI ei ole ainult koodi kontroll. Sama töövoog võib ehitada Dockeri image'i ja panna selle registry'sse, mida tegid 3. kohtumisel käsitsi käskudega `docker build` ja `docker push`. Pilvedel on selleks oma teenused, näiteks [AWS CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html) ja registry ECR. Teenus on teine, mõte sama: push käivitab töö, töö teeb sammud ja tulemus on kõigile näha.
+```yaml title=".github/workflows/k06-ci.yml"
+on:
+  push:
+    paths: ["k06-aws/**"]
+jobs:
+  tofu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: opentofu/setup-opentofu@v1
+      - run: tofu fmt -check -recursive k06-aws/moodulid
+```
 
-OpenTofu koodi kontrollimiseks ei ole AWS-i vaja. `tofu fmt -check` kontrollib vormingut ja `tofu validate` süntaksit ning viiteid. Kumbki ei loo ega küsi AWS-ilt midagi, seega runner ei vaja AWS-i võtmeid.
+`fmt` ja `validate` ei vaja AWS-i: need kontrollivad koodi, aga ei küsi pilvest midagi. `plan` vajab lugemisõigust ja saab selle OIDC rolliga.
 
 ??? question "Leia viga: terve konveier internetist"
 
-    [Üks õpetus](https://dev.to/destinyobs/automating-cloud-deployments-aws-terraform-docker-and-cicd-3i1n) paneb kokku kõik, mida kursusel tegid. Terraform loob EC2 masina. GitHub Actions ehitab iga push'i järel Dockeri image'id, viib need Docker Hubi ja logib SSH-ga masinasse, kus käivitab uued konteinerid. Push muudab rakendust pilves ise, see on CI/CD.
-
-    Õpetuses on need valikud:
-
-    - tulemüür lubab pordid 22, 8000, 5173 ja 5432 kogu internetile (`0.0.0.0/0`);
-    - kõik image'id on sildiga `latest`, ka `postgres:latest`;
-    - andmebaasi parool on `docker run` käsureal;
-    - deploy kustutab Postgresi konteineri, millel pole volume'it;
-    - töövoo lõpus on `docker system prune -af` ja vigade peitmiseks `|| true`.
-
-    Mis neist on ohtlik ja kuidas teeksid ise?
+    [Üks õpetus](https://dev.to/destinyobs/automating-cloud-deployments-aws-terraform-docker-and-cicd-3i1n) ehitab push'i peale image'id, viib need Docker Hubi ja logib SSH-ga masinasse, kus käivitab uued konteinerid. Õpetuses on tulemüüris pordid 22, 8000, 5173 ja 5432 avatud kogu internetile, kõik image'id on sildiga `latest`, andmebaasi parool on `docker run` käsureal ja töövoo lõpus on `|| true`. Mis neist on ohtlik?
 
     ??? success "Vastus"
 
-        - **Pordid:** andmebaas ei tohi internetist paista ja SSH ainult oma aadressilt, nagu praktikumis. Väljapoole avatakse ainult veebiport.
-        - **`latest`:** iga deploy võib tuua uue versiooni, mida keegi pole testinud. Kasuta kindlat versiooni või commit'i räsi.
-        - **Parool käsureal** jääb protsesside loendisse ja logidesse. Parool kuulub saladusse või faili, mida Gitis pole.
-        - **Volume'ita andmebaas:** konteineri kustutamisel kaovad kõik andmed. 3. kohtumisel hoidis andmeid volume.
-        - **`|| true`:** viga ei peata konveierit ja punane tulemus näeb välja roheline. Konveier peab vea korral peatuma.
+        Andmebaas paistab internetti ja SSH on kõigile lahti. `latest` võib iga kord tuua teise versiooni ja keegi ei tea, mis töötab. Parool käsureal jääb protsesside loendisse. `|| true` peidab vead: konveier on roheline ka siis, kui midagi kukkus. Konveier peab vea korral peatuma.
 
-??? question "Kontrolli ennast"
+**Hind:** kontroll näeb koodi, mitte töötavat süsteemi. Mis saab, kui masin kaob pärast `apply`-d?
 
-    Töövoos on tööd `tofu` ja `teata`. Töö `teata` saadab tulemuse Discordi ja sellel on `needs: tofu`. Mis juhtub, kui `tofu` kukub?
+**Praktikumis:** osa 9, nõue 7. Teed töövoo, mis kontrollib mooduleid, ja meelega vigase vormingu, mis läheb punaseks.
 
-    - A. `teata` käivitub ja saadab teate, et kood on katki.
-    - B. `teata` jääb vahele ja Discordi teadet ei tule.
-    - C. GitHub käivitab `tofu` uuesti.
+## 4. Masin kaob
+
+Masin kaob, ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustutamine. Kubernetes hoiab soovitud arvu koopiaid töös, aga ei tea iseenesest, et koopiad peaksid olema eri masinates. Proovis pani Kubernetes tootmise mõlemad `app01` koopiad samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes pod'id mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
+
+<figure markdown="span">
+  ![Vasakul kolm masinat, mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja proovis vastas tootmine 30 kontrollist 27 korda](assets/k06_l_rike.png)
+  <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
+</figure>
+
+Rikkekindlus koosneb neljast osast:
+
+- **Koopiad eri masinates.** `topologySpreadConstraints` jagab pod'id masinate vahel.
+- **Kiire kolimine.** `tolerationSeconds: 30` tõstab pod'id rikkis sõlmelt 30 sekundiga.
+- **Valmiduse kontroll** (readiness). Pod saab liiklust alles siis, kui `/health` vastab. Koormusjaotur küsib sama aadressi ja ei saada päringuid masinale, mis ei vasta.
+- **Elusoleku kontroll** (liveness) kontrollib ainult seda, kas protsess elab. Proovis oli liveness esialgu seotud `/health`-iga, mis kontrollib ka RabbitMQ-d. Kui RabbitMQ kadus, taaskäivitas Kubernetes rakendust uuesti ja uuesti, kuigi rakendus ise töötas. Üks puuduv sõltuvus viis maha kogu rakenduse.
+
+```yaml title="k06-aws/moodulid/klaster/labseis.yaml.tftpl"
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector: {matchLabels: {app: app01}}
+```
+
+Parandatud koodiga kustutati proovis masin, kus oli üks `app01`. Tootmine vastas 30 kontrollist 27 korda. Umbes 45 sekundit ei vastanud see, kuni koormusjaotur masina välja arvas.
+
+??? question "Leia viga: näide internetist"
+
+    [Üks õpetus](https://medium.com/@ahosanhabib.974/aws-infrastructure-with-terraform-and-kubernetes-sample-deployment-with-layer-7-lb-cf92f42db2ca) loob Terraformiga neli EC2 masinat. Siis logib autor igasse masinasse, lülitab välja SELinuxi ja tulemüüri, paigaldab Kubernetese käsitsi ja kopeerib `kubeadm join` käsu tokeniga masinast masinasse. Mis juhtub, kui üks masin kaob?
 
     ??? success "Vastus"
 
-        B. Töö, millel on `needs`, käivitub vaikimisi ainult siis, kui eelmine õnnestus. Et teade tuleks ka vea korral, lisatakse tööle `if: always()`. Praktikumis teed nii.
+        Uus masin tuleb seadistada samamoodi käsitsi, umbes 40 käsku. Keegi ei mäleta täpset järjekorda ja uus masin tuleb eelmisest erinev. Tulemüüri ja SELinuxi väljalülitamine on turvaauk. Koodiga loodud klastris paigaldab `user_data` Kubernetese ise ja töösõlm liitub ise: `apply` teeb kadunud masina uuesti.
 
-??? info "Loe juurde"
+**Hind:** iga koopia ja masin maksab. Kes jälgib, mis pilve alles jääb?
 
-    - [GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions): sündmus, töövoog, töö, samm ja runner.
-    - [HashiCorpi õpetus: infrastruktuur AWS-is](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-create): sama töökäik ametlikust allikast, käsk `terraform` on meil `tofu`.
-    - [OpenTofu AWS provider](https://search.opentofu.org/provider/hashicorp/aws/latest): kõik ressursid ja nende argumendid.
-    - [AWS-i Terraformi provideri head tavad](https://docs.aws.amazon.com/prescriptive-guidance/latest/terraform-aws-provider-best-practices/introduction.html): state S3-s, moodulid ja Terraformi õigused.
-    - [Jagatud vastutuse mudel](https://aws.amazon.com/compliance/shared-responsibility-model/): mille eest vastutab pilveteenuse pakkuja ja mille eest klient.
+**Praktikumis:** osa 8, nõue 4. Kustutad masina, kus on tootmise koopiad, leiad Headlampi sündmustest põhjuse, parandad koodi ja kordad katset.
+
+## 5. Mis alles jääb
+
+Pilves jääb alles kõik, mida keegi ei kustutanud, ja see maksab iga tunni eest. Kooli laboris võtab unustatud masin ainult mälu. Pilves kasvab arve vaikselt.
+
+??? note "Tabel 6.1. Mis maksab Stockholmis umbes tunnis"
+
+    | Ressurss | Hind | Märkus |
+    |---|---:|---|
+    | t3.small masin | ~2,2 senti | klastris neli tükki |
+    | avalik IPv4-aadress | 0,5 senti | iga masin eraldi |
+    | koormusjaotur | ~2,5 senti | lisaks liikluse tasu |
+    | NAT gateway | ~4,6 senti | kõige sagedasem üllatus arvel, täna seda pole |
+
+    Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
+
+Koristus on seepärast automaatika osa:
+
+- **Sildid.** Iga ressurss saab koodist sildid `Project`, `Owner` ja `ManagedBy`. Nende järgi leiab, kelle ressurss see on ja kas seda tohib käsitsi muuta.
+- **`destroy`.** Mida kood lõi, selle kood kustutab. `terragrunt run --all destroy` kustutab kõik kaustad vastupidises järjekorras.
+- **Kontroll.** Skript `aws-leftovers.sh` vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
+- **Eelarvehäire** saadab e-kirja, kui kulu ületab piiri. See ei peata midagi, ainult teatab.
+
+```hcl title="k06-aws/moodulid/klaster/main.tf"
+default_tags {
+  tags = {
+    Project   = "labseis"
+    Owner     = var.omanik
+    ManagedBy = "terragrunt"
+  }
+}
+```
+
+??? question "Leia viga: näide internetist"
+
+    [Üks ECS-i õpetus](https://faun.pub/deploying-a-docker-image-to-an-ecs-cluster-using-terraform-8aa86e91eeaa) loob kaks alamvõrku nii: mõlemal on `availability_zone = "us-east-1a"`. Image on `centos:latest` ja ressurssidel on ainult nimesildid. Mida märkad?
+
+    ??? success "Vastus"
+
+        Kaks alamvõrku samas tsoonis ei kaitse andmekeskuse rikke eest: kahe alamvõrgu mõte on kaks tsooni. `latest` muutub ajas ja CentOS Linuxi tugi on lõppenud. Ilma omaniku ja projekti sildita on hiljem raske öelda, kelle ressurss see on ja kas seda võib kustutada.
+
+**Praktikumis:** osa 10, nõue 8. `run --all destroy` ja koristusskripti tulemus logisse.
 
 ??? abstract "Kokkuvõte"
 
-    | Põhimõte | Mida see annab | Kus nägid täna |
+    | Mis läheb valesti ilma inimeseta | Mis seda ära hoiab | Praktikumis |
     |---|---|---|
-    | provider | sama kood ja töökäik igal platvormil | `bpg/proxmox` → `hashicorp/aws` |
-    | soovitud olek ja state | kordamine ilma topeltita, kustutamine jääkideta | teine `apply` ütleb `No changes` |
-    | sõltuvused viidetest | õige järjekord ilma meelespidamiseta | `DependencyViolation` käsitsi, `destroy` koodiga |
-    | masin on kohe valmis | ühesugused masinad, keegi ei logi sisse | `user_data` paneb lehe üles |
-    | ajutised õigused | leke ei anna igavest ligipääsu | `aws login`, roll, OIDC |
-    | koristus | pilves ei jää midagi maksma | sildid, `destroy`, `aws-leftovers.sh` |
-    | CI | viga leitakse enne käivitamist | `fmt` ja `validate` iga push'i järel |
+    | state on kellegi arvutis, kaks inimest teevad korraga `apply` | Terragrunt, state S3-s, lukk, versioonid | osa 5 |
+    | lekkinud võti annab igavese ligipääsu | `aws login`, roll, OIDC, SSM ilma avatud portideta | osad 2, 7 |
+    | vigane muudatus jõuab pilve | CI: iga push kontrollitakse | osa 9 |
+    | masin kaob koos tootmisega | koopiad eri masinates, readiness, koormusjaotur | osa 8 |
+    | unustatud ressurss maksab | sildid, `destroy`, kontrollskript | osa 10 |
+
+    Inimene otsustab, mis peab olema. Masin teeb, kontrollib ja koristab.

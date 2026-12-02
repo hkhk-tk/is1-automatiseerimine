@@ -1136,7 +1136,7 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
 
     ??? success "Vastus"
 
-        Mõlemad koopiad olid samas masinas. Kubernetes paneb pod'i sinna, kus on ruumi, ega tea, et koopiad peaksid olema eri masinates. Lisaks ootab Kubernetes vaikimisi 5 minutit, enne kui ta mittetöötavalt sõlmelt pod'id teistele tõstab. Proovis oli tootmine maas üle 8 minuti. Kaks koopiat aitavad ainult siis, kui need on eri masinates.
+        Mõlemad koopiad olid samas masinas. Kubernetes paneb pod'i sinna, kus on ruumi, ega tea, et koopiad peaksid olema eri masinates. Lisaks ootab Kubernetes vaikimisi umbes 5 minutit, enne kui ta mittetöötavalt sõlmelt pod'id teistele tõstab. Kogu selle aja on tootmine maas. Kaks koopiat aitavad ainult siis, kui need on eri masinates.
 
 ### 8.3 Parandus koodis
 
