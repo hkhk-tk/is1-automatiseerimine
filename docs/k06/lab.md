@@ -47,6 +47,7 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mid
 Selles osas ei automatiseeri veel midagi. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
 
 Osa lõpus oled konsoolis sisse loginud, tunned konsooli ülesehitust, regioon on `eu-north-1` ja tead, kus näed masinaid, tulemüüre ja krediiti. Töö käib sinu arvuti brauseris.
+{ .osa-algus }
 
 Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kaks sõna, mida täna kogu aeg kasutad:
 
@@ -118,6 +119,7 @@ Kulu ei ilmu sinna kohe: AWS uuendab andmeid mõne tunni järel. Seepärast ei s
 Selles osas paigaldad control'i tööriistad ja logid AWS-i sisse. Edaspidi kasutavad OpenTofu ja Terragrunt sama ajutist sessiooni ja koodis ei ole ühtegi võtit.
 
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui `aws sts get-caller-identity` näitab sinu kontot ja faili `~/.aws/credentials` ei ole.
+{ .osa-algus }
 
 ### 2.1 Haru ja kaust
 
@@ -202,6 +204,7 @@ Ka siin ei automatiseeri veel midagi. Ühe masina tegemine AWS CLI käskudega n�
 **EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**). Käsitsi tegemine näitab, mis on vaja ja kui palju käske see võtab.
 
 Töö käib control'is. Osa on tehtud, kui `ssh ubuntu@<avalik IP> hostname` vastab ja masin on lõpuks kustutatud.
+{ .osa-algus }
 
 ### 3.1 Security group
 
@@ -294,6 +297,7 @@ Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keeg
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
 
 Töö käib control'is kaustas `~/kursus/k06-aws/yksik`. Osa on tehtud, kui teine `tofu plan` ütleb `No changes` ja `curl` näitab masina lehelt rida `Tere pilvest!`.
+{ .osa-algus }
 
 ### 4.1 Provider ja muutuja
 
@@ -497,6 +501,7 @@ Selles osas viid state'i ühte kohta. Seni on state control'i kettal. Kui contro
 **Terragrunt** on tööriist OpenTofu ümber. See loob state'i bucketi, kirjutab igasse kausta sama `backend` ploki ja käivitab mitu kausta õiges järjekorras ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
 
 Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masin on Terragrunti all, state on S3-s ja ühtegi ressurssi ei loodud uuesti. `terragrunt plan` ütleb siis `No changes` ja teine samaaegne `plan` saab lukuvea.
+{ .osa-algus }
 
 ### 5.1 Kaustad
 
@@ -652,6 +657,7 @@ git commit -m "k06: üks masin Terragrunti all, state S3-s"
 Selles osas loob üks käsk tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
 
 Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` vastab nii tootmises kui ka staging'us `"status":"UP"`.
+{ .osa-algus }
 
 ### 6.1 Valmis failid
 
@@ -1046,6 +1052,7 @@ git commit -m "k06: klaster Terragrundiga, Labori seis kahes keskkonnas"
 Selles osas haldad klastrit ilma SSH-ta ja ilma ühegi avatud haldusportita. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
 
 Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging.
+{ .osa-algus }
 
 ### 7.1 Käsurida serveris
 
@@ -1109,6 +1116,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 Selles osas kaob üks masin ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
 
 Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal.
+{ .osa-algus }
 
 ### 8.1 Kus koopiad on
 
@@ -1205,6 +1213,7 @@ Selles osas käivitab iga push GitHubis töövoo, mis kontrollib, et kood on vor
 **CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui GitHubi vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus õnnestunud.
+{ .osa-algus }
 
 ### 9.1 Esimene töövoog
 
@@ -1282,6 +1291,7 @@ Enne push'i mõtle läbi, milline töö ebaõnnestub ja millise sammu juures.
 Selles osas kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
 
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, kaheksa kontrolli annavad `OK` ja töö on esitatud.
+{ .osa-algus }
 
 Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
 

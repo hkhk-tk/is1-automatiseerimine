@@ -176,3 +176,11 @@ img.logo { height: 14px; max-height: 14px; width: auto; vertical-align: -0.18em;
   .md-typeset figure:not(.hero-pilt) img[src$=".svg"] { max-width: 100% !important; height: auto; }
   .md-typeset figure > a::after { content: none !important; }
 }
+
+/* Praktikumi osa algus: kus töö käib ja millal osa on tehtud, eraldi kastina */
+.md-typeset p.osa-algus {
+  margin: .8em 0 1.6em; padding: .6em .9em;
+  background: var(--md-code-bg-color);
+  border-left: 4px solid var(--md-primary-fg-color);
+  border-radius: .2rem;
+}
