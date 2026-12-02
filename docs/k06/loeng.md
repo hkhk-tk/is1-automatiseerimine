@@ -190,11 +190,35 @@ Martin Fowler kirjeldab CI-d tavade kogumina ([Continuous Integration](https://m
 
 Viimane tava on olulisem, kui tundub. Kontroll, mille tulemust keegi ei vaata, ei kontrolli midagi.
 
+CI eeldab lühikesi harusid. **Trunk-based development** tähendab, et haru tehakse `main`-ist ja liidetakse tagasi päeva jooksul ([trunkbaseddevelopment.com](https://trunkbaseddevelopment.com/)). Kui haru elab kaks nädalat, kontrollib konveier küll iga push'i, aga integreeritakse ikka harva ja suurte tükkidena. Siis on tegemist automaatse testimisega, mitte pideva integratsiooniga.
+
+Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. GitHubis hoiab seda **haru kaitse** (branch protection): liitmine on keelatud, kuni konveier on roheline ja keegi on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). Nii ei sõltu roheline `main` sellest, kas keegi märkas punast tulemust.
+
 ### Pidev tarnimine ja paigaldus
 
 CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse. Mõlemat lühendatakse CD-ks.
 
 Jez Humble ja David Farley kirjeldasid 2010. aastal raamatus *Continuous Delivery* **konveierit** (deployment pipeline): automaatsed sammud commit'ist tootmiseni ([Martin Fowler raamatust](https://martinfowler.com/books/continuousDelivery.html)). Üks põhireegel on, et artefakt ehitatakse üks kord ([peatükk raamatust](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)). Sama image läbib testid, staging'u ja tootmise. Kui igas etapis ehitada uuesti, ei ole tootmises see, mida testiti.
+
+Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult siis, kui etapp õnnestus.
+
+1. **Allikas.** Push või liitmine käivitab konveieri. Kirja jääb, milline commit ja kes selle tegi.
+2. **Ehitus.** Kood pakitakse artefaktiks. Sama commit annab alati sama artefakti.
+3. **Test.** Kiired testid enne, aeglased pärast, et enamik vigu selguks minutitega.
+4. **Turvaskänn.** Haavatavad sõltuvused, image'i haavatavused ja koodi sattunud saladused.
+5. **Artefakt.** Kontrollitud artefakt läheb registrisse muutumatu versiooniga.
+6. **Paigaldus ja kontroll.** Artefakt läheb staging'usse ja siis tootmisse. Paigaldus on valmis alles siis, kui kontroll näitab, et teenus töötab.
+
+**Paigaldus** ja **väljalase** ei ole sama asi. Paigaldus tähendab, et uus kood töötab serveris. Väljalase tähendab, et kasutaja näeb uut funktsiooni. **Funktsioonilüliti** (feature flag) eraldab need: kood paigaldatakse väljalülitatud funktsiooniga ja lülitatakse sisse hiljem, ilma uue paigalduseta ([Martin Fowler, Feature Toggles](https://martinfowler.com/articles/feature-toggles.html)).
+
+??? info "Kuidas uus versioon tootmisse viiakse"
+
+    5\. kohtumisel nägid **rolling update**'i: Kubernetes vahetab pod'id järk-järgult välja ja vana ning uus versioon töötavad mõnda aega koos. Kaks levinud viisi lisaks:
+
+    - **Blue/green.** Kõrvuti on kaks ühesugust keskkonda. Uus versioon paigaldatakse ootel keskkonda, kontrollitakse ja siis suunatakse kogu liiklus sinna. Tagasivõtt on liikluse tagasisuunamine ([Martin Fowler, Blue Green Deployment](https://martinfowler.com/bliki/BlueGreenDeployment.html)).
+    - **Canary.** Uus versioon saab alguses väikese osa liiklusest. Kui vigade arv ja vastuseaeg on korras, saab see järk-järgult rohkem. Kui ei ole, saab rikkest osa ainult väike osa kasutajatest ([Martin Fowler, Canary Release](https://martinfowler.com/bliki/CanaryRelease.html)).
+
+    Paigaldusviisid on 7. kohtumise teema.
 
 <figure markdown="span">
   ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
