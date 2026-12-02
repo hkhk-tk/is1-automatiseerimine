@@ -30,7 +30,7 @@ Töövoog jääb samaks: kood, plaan, muudatus, kustutamine. Samaks jäävad kee
 
 Proxmoxis on mall kindla numbriga. AWS-is on mall **AMI** (Amazon Machine Image) ja selle ID on igas regioonis ja pärast igat uuendust erinev, seepärast küsib kood selle AWS-ist. Mälu ja protsessori asemel valitakse **masina tüüp**, mis määrab mõlemad korraga.
 
-Pilves lisandub kaks asja, mida Proxmoxis ei olnud. Igal ressursil on tunnihind, nii et mida kood lõi, selle kood ka kustutab. Masinal võib olla oma roll, millega see pääseb teistele teenustele ligi.
+Pilves on igal ressursil tunnihind, nii et mida kood lõi, selle kood ka kustutab.
 
 ??? note "Tabel 6.1. Proxmox ja AWS OpenTofu koodis"
 
@@ -59,15 +59,9 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
 
 ## 2. State ühises hoidlas
 
-4\. kohtumisel nägid, miks state Giti ei lähe: selles on saladused lihttekstina ja kahe haru state'i ei saa kokku liita. Seal oli ka lause, et meeskonnas hoitakse state'i ühises hoidlas koos lukuga.
+4\. kohtumisel oli state control node'i kaustas. Meeskonnas hoitakse state'i ühises hoidlas, AWS-is S3 bucketis. Siis loevad kõik inimesed ja konveier sama state'i, see ei kao koos ühe arvutiga ja vanad versioonid jäävad alles.
 
-Ühine hoidla ehk **remote backend** lahendab kolm probleemi. Kõik inimesed ja konveier loevad sama state'i. State ei kao koos ühe arvutiga. Hoidla säilitab vanad versioonid, nii et katkise state'i asemel saab võtta eelmise. AWS-is on selline hoidla S3 bucket.
-
-**Lukk** lahendab neljanda probleemi: kaks samaaegset muudatust. Enne muutmist võtab OpenTofu luku. Kui keegi teine proovib samal ajal muuta, saab ta vea ja ootab. Alates OpenTofu 1.10-st on lukk S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
-
-Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda VM-i numbri konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest muudatust.
-
-State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S3 krüpteerib faili hoidlas, aga igaüks, kellel on bucketi lugemisõigus, näeb sisu. Alates versioonist 1.7 oskab OpenTofu state'i ise krüpteerida enne salvestamist ([state'i krüpteerimine](https://opentofu.org/docs/language/state/encryption/)). Siis on kõige tähtsam võti: ilma selleta ei saa state'i enam lugeda ega taastada.
+Muutmise ajal on state **lukus**. Kui keegi teine proovib samal ajal muuta, saab ta vea ja ootab ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
 
 ??? question "Kontrolli ennast"
 
@@ -101,24 +95,14 @@ Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. **
 
 ## 4. Õigused ilma püsiva võtmeta
 
-4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. Token kehtis, kuni keegi selle kustutas. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused. Kui võti satub Giti, leiavad automaatsed skannerid selle kiiresti.
+4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused.
 
-Turvalisem põhimõte on **ajutised volitused**: õigused antakse tööks ja need aeguvad mõne tunni pärast ise. Varastatud ajutisest volitusest on kasu ainult lühikest aega.
-
-Teine põhimõte on **vähimad õigused**: igaüks saab ainult need õigused, mida tema töö vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Konveier, mis ainult kontrollib, saab lugemisõiguse. Konveier, mis muudab tootmist, töötab ainult harust `main`.
-
-AWS-is saavad ajutised volitused kolm osapoolt:
-
-- **inimene** logib sisse brauseri kaudu;
-- **masin** saab need IAM-rollist, mis on masina küljes;
-- **konveier** saab need OIDC kaudu: GitHub tõendab, millisest repositooriumist ja harust töö tuleb.
+Pilves töötatakse **ajutiste volitustega**, mis aeguvad mõne tunni pärast ise, ja igaüks saab ainult need õigused, mida tema töö vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Inimene saab need sisselogimisel, masin rollist ja konveier OIDC kaudu. Masinasse pääseb **Session Manageriga**, ilma SSH-võtme ja avatud pordita.
 
 <figure markdown="span">
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
   <figcaption>Joonis 6.1. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
 </figure>
-
-Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel avab **Session Manager** terminali rolli õigustega ja iga sessioon jääb logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Azure'is ja Google Cloudis on samad põhimõtted teiste nimedega.
 
 ??? question "Kontrolli ennast"
 
@@ -266,15 +250,7 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
 
 ## 6. Masin kaob
 
-5\. kohtumisel hoidis Deployment soovitud arvu pod'e töös ja readinessProbe ei saatnud päringuid pod'ile, mis polnud valmis. Pilves kaob masin ilma hoiatuseta: riistvara rike, hooldus või kustutamine.
-
-**Tõrkevaldkond** on osa süsteemist, mis läheb korraga rikki: masin, andmekeskus, regioon. **Rikkekindlus** tähendab, et ühe tõrkevaldkonna kadumisel teenus töötab edasi. Koopiate arv seda ei taga: kaks koopiat samas masinas kaovad koos.
-
-AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation boundary): piir, millest väljaspool rike süsteemi ei mõjuta ([töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Soovitus on paigutada töö mitmesse kohta ja automatiseerida taastumine seal, kus ühte kohta ei saa vältida. Masin on väikseim piir. Suuremad on andmekeskus ehk käideldavustsoon ja regioon.
-
-Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
-
-Ka kontroll võib teha kahju. 5. kohtumisel oli lause livenessProbe kohta: kui see ebaõnnestub, käivitatakse konteiner uuesti. Kui livenessProbe kontrollib ka teisi teenuseid, käivitab Kubernetes terve rakenduse uuesti iga kord, kui mõni neist kaob. Seepärast kontrollib livenessProbe ainult rakendust ennast ja sõltuvusi kontrollib readinessProbe.
+5\. kohtumisel hoidis Deployment soovitud arvu pod'e töös. Pilves kaob masin ilma hoiatuseta: riistvara rike, hooldus või kustutamine. Kaks koopiat aitavad ainult siis, kui need on eri masinates või eri andmekeskustes ([AWS-i töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Kubernetes ei paiguta neid iseenesest laiali, seda tuleb öelda reegliga.
 
 ??? question "Kontrolli ennast"
 
