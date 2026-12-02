@@ -83,15 +83,9 @@ State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S
 
 ## 3. Üks kood, mitu keskkonda
 
-Ettevõttes on sama rakendus mitmes keskkonnas: staging muudatuste proovimiseks ja tootmine kasutajatele. Keskkonnad peavad olema ühesugused, muidu ei näita staging'u proov midagi. Erinevad on ainult väärtused, näiteks masinate arv.
+Ettevõttes on sama rakendus vähemalt kahes keskkonnas: staging muudatuste proovimiseks ja tootmine kasutajatele. Keskkonnad tehakse samast koodist, muidu ei näita staging'u proov midagi. Erinevad on ainult väärtused, näiteks masinate arv, ja igal keskkonnal on oma state.
 
-Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inimesed ja tööriistad ([dev/prod parity](https://12factor.net/dev-prod-parity)). Ajavahe tekib, kui muudatus jõuab tootmisse nädalaid hiljem. Inimeste vahe tekib, kui arendaja kirjutab ja keegi teine paigaldab. Tööriistade vahe tekib, kui staging töötab teistsuguse andmebaasi või operatsioonisüsteemiga. CI/CD vähendab kahte esimest, ühine taristu kood kolmandat.
-
-Arendus ja staging on meeskonna enda proovimiseks. Teised meeskonnad ja kasutajad kasutavad ainult tootmist, sest ainult see on stabiilne. Kui kaks meeskonda testivad teineteise arenduskeskkonna vastu, muutuvad korraga kaks asja ja vea põhjust ei leia keegi ([cyberkravmaga, keskkondade väärarusaam](https://cyberkravmaga.medium.com/the-prod-stag-dev-environments-misconception-e704fc0b6169)). Ettevõttes on keskkonnad sageli eraldi pilvekontodel, et arenduse viga ei ulatuks tootmiseni.
-
-4\. kohtumisel tegi üks plokk viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
-
-Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
+Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. **Terragrunt** hoiab need ühes failis ja arvutab iga keskkonna state'i asukoha ise ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Staging on meeskonna enda proovimiseks, teised kasutavad ainult tootmist ([keskkondade väärarusaam](https://cyberkravmaga.medium.com/the-prod-stag-dev-environments-misconception-e704fc0b6169)).
 
 ??? question "Kontrolli ennast"
 
