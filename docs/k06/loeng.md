@@ -34,13 +34,7 @@ Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nim
 
 **Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab. Ehitus käib alati sama käsuga ja puhtas keskkonnas, mitte arendaja arvutis. Martin Fowler kirjeldab CI-d tavana, kus iga arendaja integreerib oma töö vähemalt kord päevas ja iga integratsiooni kontrollib automaatne ehitus ([Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i.
 
-=== "Käsitsi"
-
-    Arendaja ehitab rakenduse oma arvutis ja saadab faili administraatorile, kes kopeerib selle serverisse. Kahe nädala pärast ei tea keegi, milline versioon serveris töötab ja kas testid sellel käivitati.
-
-=== "Konveieriga"
-
-    Arendaja teeb push'i. GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond.
+Konveieriga näeb sama töö välja nii: arendaja teeb push'i, GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond.
 
 Kõiki automaatseid samme koos nimetatakse **konveieriks** (pipeline). Mõte on sama, mis 1. kohtumisel Ansible'iga: käsitsi tehtud sammud kirjutatakse koodiks, mida saab üle vaadata ja mis käib iga kord ühtemoodi.
 
@@ -48,6 +42,28 @@ Kõiki automaatseid samme koos nimetatakse **konveieriks** (pipeline). Mõte on 
   ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
   <figcaption>Joonis 6.1. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
 </figure>
+
+### GitHub Actionsi töövoog
+
+GitHubis teeb seda **GitHub Actions**. Konveier kirjeldatakse YAML-failina kaustas `.github/workflows/`, nii et ka konveier on kood ja selle muudatus vaadatakse üle nagu iga teine muudatus ([GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions)).
+
+- **Töövoog** (workflow) on üks YAML-fail.
+- **Sündmus** (`on:`) ütleb, millal töövoog käivitub, näiteks iga push'i järel.
+- **Töö** (`jobs:`) on sammude rühm, mis töötab ühes masinas.
+- **Runner** (`runs-on:`) on see masin. `ubuntu-latest` tähendab GitHubi uut virtuaalmasinat, mis kustutatakse pärast tööd.
+- **Samm** on kas käsk (`run:`) või teise autori valmis kirjutatud tegevus ehk **action** (`uses:`).
+
+```yaml title=".github/workflows/kontroll.yml"
+on: push
+jobs:
+  kontroll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: tofu fmt -check
+```
+
+Ülesehitus on sama mis Ansible'i playbook'il: playbook vastab töövoole, play tööle, `hosts:` runnerile ja moodul action'ile. Pikem selgitus on GitHub Actionsi [lisaloengus](../ci/loeng.md).
 
 ### Lühikesed harud ja kaitstud põhiharu
 
@@ -81,7 +97,7 @@ Põhiharu peale ehitab kogu meeskond, seega peavad kontrollid seal alati õnnest
 
 ### Kontroll kontrollib ainult kirja pandut
 
-Konveier kontrollib vormingut, süntaksit, teste, turvaskänni ja image'i ehitust. Õnnestunud kontroll tõendab ainult seda, et kirja pandud kontrollid läksid läbi. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib tulemüüri reegel, mis avab andmebaasi kogu internetile, konveieri ilma veateateta.
+Konveier kontrollib vormingut ja süntaksit, käivitab testid ja turvaskänni ning ehitab image'i. Õnnestunud kontroll tõendab ainult seda, et kirja pandud kontrollid läksid läbi. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib tulemüüri reegel, mis avab andmebaasi kogu internetile, konveieri ilma veateateta.
 
 ### Kiire tagasiside
 
@@ -172,7 +188,11 @@ Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal pilves midagi
 
 ### Konveieri õigused pilves
 
-4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused. Konveier saab pilves **ajutised volitused OIDC** kaudu: GitHub tõendab AWS-ile, millisest repositooriumist ja harust töö tuleb, ja AWS annab tunniks rolli õigused ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). Plaani tegev roll vajab ainult lugemisõigust, muutmisõigusega roll töötab ainult põhiharus.
+4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused.
+
+Turvalisem on **ajutine volitus**, mis aegub mõne tunni pärast ise. Konveier saab selle **OIDC** (OpenID Connect) kaudu. OIDC on standard, millega üks süsteem tõendab teisele, kes on päringu tegija: GitHub tõendab AWS-ile, millisest repositooriumist ja harust töö tuleb, ja AWS annab tunniks rolli õigused ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). 
+
+Rolli õigused valitakse **vähimate õiguste** põhimõtte järgi: igaüks saab ainult need õigused, mida tema töö vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Plaani tegev roll vajab ainult lugemisõigust, muutmisõigusega roll töötab ainult põhiharus.
 
 <figure markdown="span">
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
@@ -219,6 +239,16 @@ Iga viga ei jää konveieris kinni. Vea hind sõltub sellest, kui kiiresti seda 
 
 Taristu muudatus võetakse tagasi samamoodi, nagu see tehti: koodi eelmine versioon läbib konveieri uuesti. GitOpsis tähendab tagasivõtt Giti commit'i tühistamist.
 
+??? question "Kontrolli ennast"
+
+    1. Uus versioon võib aeglustada andmebaasipäringuid, aga seda on näha ainult kasutajate tegeliku liikluse all. Kas sobib paremini blue/green või canary?
+    2. Mille poolest erineb paigaldus väljalaskest?
+
+    ??? success "Vastus"
+
+        1. Canary: aeglustus ilmneb esmalt väikesel osal kasutajatest ja uue versiooni saab enne laiemat levikut peatada.
+        2. Paigalduses jõuab kood serverisse, väljalaskes näeb kasutaja uut funktsiooni. Funktsioonilüliti võimaldab need eraldada.
+
 ## 6. Konveier kui ründepind
 
 ### Miks konveier on sihtmärk
@@ -250,6 +280,16 @@ Töövoog kasutab teiste kirjutatud action'eid. 19. märtsil 2026 avaldas ründa
 
 Hea konveier on kiire, annab iga kord sama tulemuse ja selle tulemust mõistab iga meeskonnaliige. Google'i uurimisrühm DORA mõõdab tarnet viie näitajaga: muudatuse teekonna aeg commit'ist tootmiseni, paigalduste sagedus, taastumise aeg, ebaõnnestunud paigalduste osa ja plaanimata paigalduste osa ([DORA näitajad](https://dora.dev/guides/dora-metrics-four-keys/)). Uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid: väike muudatus on lihtne kontrollida ja lihtne tagasi võtta.
 
+??? question "Kontrolli ennast"
+
+    1. Töövoog kasutab action'it kujul `aquasecurity/trivy-action@v1`. Miks kaitseks commit'i räsi tag'i asemel?
+    2. Miks peab konveierit hoidma sama hoolikalt kui tootmissüsteemi?
+
+    ??? success "Vastus"
+
+        1. Tag'i saab ümber suunata teisele koodile, räsi mitte. Räsiga viidatud action jääb samaks ka siis, kui keegi tag'i muudab.
+        2. Konveieril on õigused registrisse, pilve ja tootmisse. Kes konveieri üle võtab, saab need õigused, ja kui konveier ei tööta, ei jõua tootmisse ka parandused.
+
 ??? abstract "Kokkuvõte"
 
     | Teema | Põhimõte |
@@ -264,4 +304,4 @@ Hea konveier on kiire, annab iga kord sama tulemuse ja selle tulemust mõistab i
 
 ??? info "Loe juurde"
 
-    [GitHub Actionsi pikem loeng](../ci/loeng.md) · [Pilveteenuste EC2 loeng](https://hkhk-pilv.github.io/pilveteenused/k01/loeng-ec2/)
+    [GitHub Actionsi lisaloeng](../ci/loeng.md) · [Pilveteenuste EC2 loeng](https://hkhk-pilv.github.io/pilveteenused/k01/loeng-ec2/)
