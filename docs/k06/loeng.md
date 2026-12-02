@@ -91,6 +91,8 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
 
 Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda `vm_id` konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest `apply`-d.
 
+State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S3 krüpteerib faili hoidlas, aga igaüks, kellel on bucketi lugemisõigus, näeb sisu. Alates versioonist 1.7 oskab OpenTofu state'i ise krüpteerida enne salvestamist ([state'i krüpteerimine](https://opentofu.org/docs/language/state/encryption/)). Siis on kõige tähtsam võti: ilma selleta ei saa state'i enam lugeda ega taastada.
+
 ??? question "Kontrolli ennast"
 
     State on ühises hoidlas lukuga. Inimene A teeb `apply`. Samal ajal käivitab inimene B `apply` sama koodiga. Mis juhtub?
@@ -106,6 +108,8 @@ Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state
 ## 3. Üks kood, mitu keskkonda
 
 Ettevõttes on sama rakendus mitmes keskkonnas: staging muudatuste proovimiseks ja tootmine kasutajatele. Keskkonnad peavad olema ühesugused, muidu ei näita staging'u proov midagi. Erinevad on ainult väärtused, näiteks masinate arv.
+
+Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inimesed ja tööriistad ([dev/prod parity](https://12factor.net/dev-prod-parity)). Ajavahe tekib, kui muudatus jõuab tootmisse nädalaid hiljem. Inimeste vahe tekib, kui arendaja kirjutab ja keegi teine paigaldab. Tööriistade vahe tekib, kui staging töötab teistsuguse andmebaasi või operatsioonisüsteemiga. CI/CD vähendab kahte esimest, ühine taristu kood kolmandat.
 
 4\. kohtumisel tegi `for_each` ühest plokist viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
 
@@ -249,6 +253,8 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
 
 **Tõrkevaldkond** on osa süsteemist, mis läheb korraga rikki: masin, andmekeskus, regioon. **Rikkekindlus** tähendab, et ühe tõrkevaldkonna kadumisel teenus töötab edasi. Koopiate arv seda ei taga: kaks koopiat samas masinas kaovad koos.
 
+AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation boundary): piir, millest väljaspool rike süsteemi ei mõjuta ([töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Soovitus on paigutada töö mitmesse kohta ja automatiseerida taastumine seal, kus ühte kohta ei saa vältida. Masin on väikseim piir. Suuremad on andmekeskus ehk käideldavustsoon ja regioon.
+
 <figure markdown="span">
   ![Vasakul ilma reeglita: mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja masin 2 vastab](assets/k06_l_rike.png)
   <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
@@ -276,7 +282,9 @@ Ka kontroll võib teha kahju. 5. kohtumisel oli lause livenessProbe kohta: kui s
 
 Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Käsitsi loodud ressursse OpenTofu ei tea, sest neid pole state'is. Need leiab ainult kontroll, mis vaatab üle kogu konto.
 
-Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. AWS-i provider lisab sildid kõigile ressurssidele korraga, nii et ükski ei jää ilma.
+Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus inseneridel, finantsil ja ärijuhtidel on kulu eest ühine vastutus ja igaüks näeb oma ressursside kulu ([FinOps Foundation](https://www.finops.org/introduction/what-is-finops/)). Selleks peab iga ressurss ütlema, kelle oma see on.
+
+Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide järgi jaotab AWS ka kulu projektide ja meeskondade vahel ([siltide soovitused](https://docs.aws.amazon.com/whitepapers/latest/tagging-best-practices/tagging-best-practices.html)). AWS-i provider lisab sildid kõigile ressurssidele korraga, nii et ükski ei jää ilma.
 
 ??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
 
