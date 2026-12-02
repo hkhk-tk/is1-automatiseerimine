@@ -10,11 +10,13 @@ tags:
 
 # Praktikum: Labori seis pilve
 
-Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on teenus maas. Täna viid sama rakenduse AWS-i Kubernetese klastrisse nii, et kogu taristu on koodis ja ühe masina rike teenust maha ei vii.
+Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on teenus maas. Täna viid sama rakenduse AWS-i Kubernetese klastrisse nii, et kogu taristu on koodis ja ühe masina rike teenust maha ei vii. Töö algab ühe käsitsi tehtud masinaga ja lõpeb klastriga, mille loob üks käsk ja mille kustutab samuti üks käsk.
 
 **Edenemine:** laboritahvel <http://192.168.125.187:8093/> (VPN-iga).
 
 ## Algseis ja tulemus
+
+Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osades 9 ja 10 lisad kontrolli ja koristuse. Tulemus on joonisel ja nõuete tabelis.
 
 <figure markdown="span">
   ![Koormusjaotur saadab kasutaja päringud pordilt 80 tootmisse ja pordilt 81 staging'usse. AWS-i regioonis eu-north-1 on k3s server ja kolm töösõlme. Nimeruumides production ja staging töötab Labori seis viie teenusena. Haldus käib SSM-tunneli kaudu, state on S3-s ja konveier on GitHub Actions](assets/k06_arhitektuur.png)
@@ -36,7 +38,7 @@ Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on
 
 **Piirangud:** AWS-i Free plani konto lubab ainult osa masinatüüpe ja kursusel kasutad regiooni `eu-north-1` (Stockholm). Labori seisu image'id on valmis registris `ghcr.io/hkhk-tk/labori-seis-*`. Need on ehitatud 3. kohtumise Dockerfile'idest ([hkhk-tk/labori-seis-images](https://github.com/hkhk-tk/labori-seis-images)).
 
-**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis. Osa 10 kustutab kõik.
+**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis ehk umbes 3,2 eurot ööpäevas. Osa 4 üksik masin on odavam, umbes 2 senti tunnis. Osa 10 kustutab kõik ([hinnad tabelis 6.3](#osa-10-koristus-ja-esitamine)).
 
 ??? abstract "Õpiväljundid"
 
@@ -55,17 +57,16 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mid
 
 ## Osa 1 · Esimest korda AWS-is
 
-**Mida automatiseerid:** veel mitte midagi. Selles osas õpid, kus asjad AWS-i konsoolis on, et hiljem näeksid, mida kood tegi.
+Selles osas ei automatiseeri veel midagi. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
 
 **Eesmärk:** oled konsoolis sisse loginud, regioon on Stockholm ja tead, kus on masinad.  
 **Kontroll:** EC2 lehel on regioon `eu-north-1` ja masinate loend on tühi.  
 **Kus:** sinu arvuti brauser.
 
-Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kolm sõna, mida täna kogu aeg kasutad:
+Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kaks sõna, mida täna kogu aeg kasutad:
 
 - **Konsool** on veebileht, kus inimene vaatab ja klõpsab.
 - **Regioon** on linn, kus su masinad asuvad. Igal regioonil on oma masinad: Stockholmis loodud masinat Frankfurdi regioonis ei näe.
-- **Profiil** on control'i seadistus, mis ütleb käsureale, kes sa oled ja millises regioonis töötad.
 
 ### 1.1 Logi konsooli sisse
 
@@ -178,9 +179,9 @@ ls ~/.aws/
 
 ## Osa 3 · Üks masin käsitsi
 
-**Mida automatiseerid:** veel mitte midagi. Teed ühe masina AWS CLI käskudega, et näha, kui palju samme see võtab ja mida pead ise meeles pidama.
+Ka siin ei automatiseeri veel midagi. Ühe masina tegemine AWS CLI käskudega näitab, kui palju samme see võtab ja mida pead ise meeles pidama.
 
-**EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**). Kõigepealt teed seda käsitsi, et näha, mis on vaja ja kui palju käske see võtab.
+**EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**). Käsitsi tegemine näitab, mis on vaja ja kui palju käske see võtab.
 
 **Eesmärk:** EC2 masin töötab, sinna saab SSH-ga sisse ja pärast kontrolli on see kustutatud.  
 **Kontroll:** `ssh ubuntu@<avalik IP> hostname` vastab ja lõpus näitab `aws ec2 describe-instances` olekut `terminated`.  
