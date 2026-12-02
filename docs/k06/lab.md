@@ -46,7 +46,7 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mid
 
 Selles osas ei automatiseeri veel midagi. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
 
-Osa lõpus oled konsoolis sisse loginud ja EC2 lehel on regioon `eu-north-1`. Masinate loend on veel tühi. Töö käib sinu arvuti brauseris.
+Osa lõpus oled konsoolis sisse loginud, tunned konsooli ülesehitust, regioon on `eu-north-1` ja tead, kus näed masinaid, tulemüüre ja krediiti. Töö käib sinu arvuti brauseris.
 
 Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kaks sõna, mida täna kogu aeg kasutad:
 
@@ -62,13 +62,22 @@ Ava <https://console.aws.amazon.com> ja logi sisse samal viisil nagu konto loomi
   <figcaption>Joonis 6.2. Logi sisse samal viisil nagu konto loomisel.</figcaption>
 </figure>
 
-### 1.2 Regioon ja masinad
+### 1.2 Konsooli ülesehitus
 
-Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Ava vasakult ülalt menüü ja vali **EC2**, siis **Instances**.
+Konsoolil on igal lehel sama ülemine riba. Vasakul on teenuste menüü (üheksast täpist koosnev nupp), keskel otsing ja paremal regioon ning konto menüü. Otsingu avab ka klahvikombinatsioon **Alt+S**: kirjuta teenuse nimi, näiteks `EC2`, ja vajuta Enter.
 
-??? success "Oodatav tulemus"
+AWS-is on üle kahesaja teenuse. Tänases praktikumis kasutad nelja: **EC2** (virtuaalmasinad), **S3** (failide hoidla, kuhu läheb state), **IAM** (kasutajad ja rollid) ja **Systems Manager** (masinate haldus ilma SSH-ta). Ülejäänuid ei pea täna avama.
 
-    Aadressiribal on `region=eu-north-1` ja masinate loend on tühi. Siia ilmuvad hiljem klastri masinad.
+<figure markdown="span">
+  ![AWS-i konsooli teenuste menüü: vasakul kategooriad Compute, Storage, Security Identity and Compliance jt, paremal viimati külastatud teenused EC2, Console Home ning Billing and Cost Management](assets/k06_aws_teenuste_menuu.png){ width="320" }
+  <figcaption>Joonis 6.3. Teenuste menüü. Viimati külastatud teenused on üleval, kõik teenused kategooriate kaupa all.</figcaption>
+</figure>
+
+### 1.3 Regioon
+
+Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Stockholm on Eestile lähim AWS-i regioon ja kursus kasutab ainult seda.
+
+Enamik teenuseid on regiooni piires: Stockholmis loodud masin, ketas ja tulemüür on näha ainult siis, kui konsoolis on valitud Stockholm. Mõni teenus on kogu konto peale ühine, näiteks IAM ja arveldus. Nende lehel on regiooni asemel kirjas **Global**.
 
 ??? question "Kontrolli ennast"
 
@@ -77,6 +86,32 @@ Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Ava vasakult 
     ??? success "Vastus"
 
         Konsoolis on valitud teine regioon. Vaata paremat ülanurka.
+
+### 1.4 EC2 leht
+
+Ava otsingust **EC2**. Avaneb EC2 ülevaade (**Dashboard**), kus on loetletud selle regiooni ressursid: töötavad masinad, kettad, tulemüürid ja võtmed. Vasakult menüüst vali **Instances**.
+
+Masinate loendis on iga masina kohta rida. Tähtsamad veerud on **Name** (silt `Name`), **Instance ID** (`i-` algusega tunnus, mida käsud kasutavad), **Instance state** (`running`, `stopped`, `terminated`), **Instance type** (masina suurus) ja **Public IPv4 address**.
+
+Vali vasakult menüüst ka **Security Groups**. Loendis on juba üks tulemüür nimega `default`. Selle lõi AWS konto loomisel koos vaikimisi võrguga (**default VPC**), et esimese masina saaks luua ilma võrku seadistamata. Tänases praktikumis kasutad seda vaikimisi võrku.
+
+??? success "Oodatav tulemus"
+
+    Aadressiribal on `region=eu-north-1`, masinate loend on tühi ja Security Groups all on ainult `default`. Siia ilmuvad hiljem klastri masinad ja tulemüürid.
+
+### 1.5 Krediit ja kulu
+
+Free plani kontol on krediit, millest AWS arvestab kulu maha. Ava konto menüüst paremal üleval **Billing and Cost Management**. Lehel on näha, kui palju krediiti on alles ja mitu päeva Free plan veel kehtib.
+
+Kulu ei ilmu sinna kohe: AWS uuendab andmeid mõne tunni järel. Seepärast ei saa töö ajal arvelduse lehe järgi otsustada, kas midagi jäi alles. Selleks on osas 10 koristusskript, mis küsib ressursid otse AWS-ist.
+
+??? question "Kontrolli ennast"
+
+    Unustasid masina tööle ja vaatad kümne minuti pärast arvelduse lehte. Seal kulu ei ole. Kas masin on tasuta?
+
+    ??? success "Vastus"
+
+        Ei ole. Arveldus uueneb viitega. Masin maksab iga tunni eest, mil see töötab, ja kulu ilmub hiljem.
 
 ## Osa 2 · Tööriistad ja sisselogimine control'is
 
@@ -139,7 +174,7 @@ Brauseris logid sisse nagu konsooli. Siis vali projekti juures **Sign in** ja **
 
 <figure markdown="span">
   ![AWS-i leht Continue with an active session ja nupp Copy verification code](assets/k06_aws_kinnituskood.png)
-  <figcaption>Joonis 6.3. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
+  <figcaption>Joonis 6.4. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
 </figure>
 
 ```bash
@@ -253,7 +288,7 @@ Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keeg
 
 <figure markdown="span">
   ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
-  <figcaption>Joonis 6.4. OpenTofu loob AWS-i security groupi ja masina, masin kulutab krediiti, kuni `destroy` selle kustutab (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.5. OpenTofu loob AWS-i security groupi ja masina, masin kulutab krediiti, kuni `destroy` selle kustutab (Talvik, 2026).</figcaption>
 </figure>
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
@@ -997,7 +1032,7 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
 
 <figure markdown="span">
   ![Labori seis tootmises: pealkiri Minu labori seis, demoõppija nimi ja IS1-26, tabel Tulemusi veel pole, all labori-seis 1.1.0](assets/k06_laboriseis.png)
-  <figcaption>Joonis 6.5. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
+  <figcaption>Joonis 6.6. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
 ```bash
@@ -1058,7 +1093,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
-  <figcaption>Joonis 6.6. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
+  <figcaption>Joonis 6.7. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
 </figure>
 
 ??? success "Oodatav tulemus"
@@ -1252,7 +1287,7 @@ Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Pr
 
 <figure markdown="span">
   ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.8. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
 </figure>
 
 ??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
