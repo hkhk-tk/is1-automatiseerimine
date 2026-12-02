@@ -56,10 +56,6 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 
 1.12.2026 tehtud katses näitas `plan` sel hetkel `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
 
-<figure markdown="span">
-  ![Naljapilt: terragrunt plan näitab pärast state'i ülekandmist Plan: 6 to add. Allkiri: kõik on uus, ka see, mis juba töötab](assets/k06_nali_tyhi.png){ width="560" }
-</figure>
-
 ??? question "Leia viga: näide internetist"
 
     [Üks EKS-i õpetus](https://mahira-technology.medium.com/orchestrating-the-cloud-a-comprehensive-guide-to-creating-an-aws-eks-cluster-with-terraform-b54b44c6b4f3) hoiab state'i nii:
@@ -92,10 +88,6 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 ## 2. Ligipääs ilma võtmeta
 
 Ligipääs on küsimus, mis jäi eelmisest osast. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle kiiresti ja kasutavad sinu kontot.
-
-<figure markdown="span">
-  ![Naljapilt: git log näitab, et võti on kustutatud, aga ajaloos on see alles. Allkiri: Git mäletab, skannerid ka](assets/k06_nali_voti.png){ width="560" }
-</figure>
 
 Valik on **ajutised volitused**, mis kehtivad mõne tunni ja aeguvad ise. Inimene saab need brauseris sisse logides: `aws login` loob sessiooni ([AWS CLI sisselogimise juhend](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
 
@@ -141,10 +133,6 @@ Sama mõte kehtib halduse kohta. Klastri masinatel pole SSH-võtit ega avatud po
 ## 3. Iga muudatus kontrollitakse
 
 Muudatust kontrollib masin, enne kui see jõuab pilve. **CI** (continuous integration, pidev integreerimine) tähendab, et iga push käivitab kohe kontrolli: vorming, süntaks, testid, image'i ehitus. **CD** (continuous delivery, pidev tarne) tähendab, et kontrollitud muudatus viiakse ise testkeskkonda ja inimese kinnitusel tootmisse. Täna teed CI, 7. kohtumisel CD.
-
-<figure markdown="span">
-  ![Naljapilt: tofu fmt -check leiab ühe faili ja töö kukub läbi. Allkiri: konveier ei tee erandeid](assets/k06_nali_fmt.png){ width="560" }
-</figure>
 
 <figure markdown="span">
   ![Push, test, ehitus ja skänn on CI ehk K6 GitHub Actions. Staging ja tootmine nupuvajutusega on CD ehk K7 GitLab CI. Viga peatub esimeses punases sammus](assets/k06_l_cicd.png)
@@ -197,10 +185,6 @@ Masin kaob ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustut
 Kubernetes hoiab soovitud arvu koopiaid töös, aga ei tea iseenesest, et koopiad peaksid olema eri masinates. Katses pani Kubernetes tootmise mõlemad `app01` koopiad samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes koopiad mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
 
 <figure markdown="span">
-  ![Naljapilt: kubectl näitab kahte app01 koopiat samal masinal. Allkiri: kaks koopiat, üks masin, üks rike](assets/k06_nali_koopiad.png){ width="560" }
-</figure>
-
-<figure markdown="span">
   ![Vasakul kolm masinat, mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja katses vastas tootmine 30 kontrollist 27 korda](assets/k06_l_rike.png)
   <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
 </figure>
@@ -237,10 +221,6 @@ Parandatud koodiga kustutati katses masin, kus oli üks `app01` koopia. Tootmine
 ## 5. Mis alles jääb
 
 Pilves jääb alles kõik, mida keegi ei kustutanud, ja see maksab iga tunni eest. Kooli laboris võtab unustatud masin ainult mälu. Pilves kasvab arve vaikselt.
-
-<figure markdown="span">
-  ![Naljapilt: koristusskript ütleb tasulisi jääke pole. Allkiri: päeva parim rida](assets/k06_nali_koristus.png){ width="560" }
-</figure>
 
 ??? note "Tabel 6.1. Mis maksab Stockholmis umbes tunnis"
 
