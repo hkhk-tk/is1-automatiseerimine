@@ -69,11 +69,6 @@ Konsoolil on igal lehel sama ülemine riba. Vasakul on teenuste menüü (üheksa
 
 AWS-is on üle kahesaja teenuse. Tänases praktikumis kasutad nelja: **EC2** (virtuaalmasinad), **S3** (failide hoidla, kuhu läheb state), **IAM** (kasutajad ja rollid) ja **Systems Manager** (masinate haldus ilma SSH-ta). Ülejäänuid ei pea täna avama.
 
-<figure markdown="span">
-  ![AWS-i konsooli teenuste menüü: vasakul kategooriad Compute, Storage, Security Identity and Compliance jt, paremal viimati külastatud teenused EC2, Console Home ning Billing and Cost Management](assets/k06_aws_teenuste_menuu.png){ width="320" }
-  <figcaption>Joonis 6.3. Teenuste menüü. Viimati külastatud teenused on üleval, kõik teenused kategooriate kaupa all.</figcaption>
-</figure>
-
 ### 1.3 Regioon
 
 Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Stockholm on Eestile lähim AWS-i regioon ja kursus kasutab ainult seda.
@@ -176,7 +171,7 @@ Brauseris logid sisse nagu konsooli. Siis vali projekti juures **Sign in** ja **
 
 <figure markdown="span">
   ![AWS-i leht Continue with an active session ja nupp Copy verification code](assets/k06_aws_kinnituskood.png)
-  <figcaption>Joonis 6.4. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
+  <figcaption>Joonis 6.3. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
 </figure>
 
 ```bash
@@ -291,7 +286,7 @@ Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keeg
 
 <figure markdown="span">
   ![Võrdlus. Osa 3, käsitsi: käskudega luuakse security group, võtmepaar ja masin; järgmine kord kõik uuesti ja keegi ei näe, mida tehti. Osa 4, koodiga: main.tf, tofu plan näitab ette 6 to add, tofu apply loob grupi, võtme ja masina, user_data paigaldab nginxi ja lehe](assets/k06_aws_tofu.png)
-  <figcaption>Joonis 6.5. Sama masin käsitsi ja koodiga (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.4. Sama masin käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
@@ -638,7 +633,7 @@ terragrunt plan -lock-timeout=0s
 
 <figure markdown="span">
   ![Enne on state fail yksik/terraform.tfstate control'is, lukuta. terragrunt state push viib selle S3 bucketisse k06-state-<konto>, seadistus on root.hcl-is ja use_lockfile = true. Kui terminalis 1 käib terragrunt apply, saab terminal 2 plan'i peale vea Error acquiring the state lock](assets/k06_t_terragrunt_state.png)
-  <figcaption>Joonis 6.6. State liigub control'ist S3-sse ja saab luku (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.5. State liigub control'ist S3-sse ja saab luku (Talvik, 2026).</figcaption>
 </figure>
 
 ### 5.7 Vana kaust ja masin ära
@@ -1043,7 +1038,7 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
 
 <figure markdown="span">
   ![Labori seis tootmises: pealkiri Minu labori seis, demoõppija nimi ja IS1-26, tabel Tulemusi veel pole, all labori-seis 1.1.0](assets/k06_laboriseis.png)
-  <figcaption>Joonis 6.7. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
+  <figcaption>Joonis 6.6. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
 ```bash
@@ -1088,7 +1083,7 @@ Tunnel suunab control'i pordi 8080 serveri pordile 30082, kus Headlamp töötab.
 
 <figure markdown="span">
   ![Brauser avab localhost:8080. Control'is hoiab aws ssm tunnelit lahti, ühendus käib AWS Session Manageri kaudu serveri porti 30082, kus töötab Headlamp ainult lugemiseks. SSH-porti pole avatud](assets/k06_t_ssm_tunnel.png)
-  <figcaption>Joonis 6.8. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.7. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
 </figure>
 
 ```bash
@@ -1110,7 +1105,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
-  <figcaption>Joonis 6.9. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
+  <figcaption>Joonis 6.8. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
 </figure>
 
 ??? success "Oodatav tulemus"
@@ -1168,7 +1163,7 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
 
 <figure markdown="span">
   ![Enne parandust on mõlemad app01 koopiad masinas too1. Kui too1 kustutatakse, on tootmine umbes 5 minutit maas. Pärast parandust on app01 koopiad eri masinates, teine koopia vastab ja 30 sekundi pärast tõstetakse pod'id ümber. Parandus tehakse koodis ja rakendatakse terragrunt apply'ga](assets/k06_t_rikkekatse.png)
-  <figcaption>Joonis 6.10. Rikkekatse enne ja pärast koopiate jaotamist (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.9. Rikkekatse enne ja pärast koopiate jaotamist (Talvik, 2026).</figcaption>
 </figure>
 
 ??? example "Ülesanne: `labseis.yaml.tftpl`, Deployment'ides `app01` ja `web01`"
@@ -1312,7 +1307,7 @@ Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Pr
 
 <figure markdown="span">
   ![Kaks rida. Käsitsi: loo konsoolis, kasuta, otsi üles ja kustuta ükshaaval, midagi jääb ununema. Koodiga: apply, kasuta, destroy, state on tühi ja kõik on läinud](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.11. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.10. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 ??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
