@@ -65,6 +65,14 @@ jobs:
 
 Ülesehitus on sama mis Ansible'i playbook'il: playbook vastab töövoole, play tööle, `hosts:` runnerile ja moodul action'ile. Pikem selgitus on GitHub Actionsi [lisaloengus](../ci/loeng.md).
 
+??? note "Levinud eksiarvamus: CI on GitHub Actions"
+
+    **Arvatakse:** pidev integratsioon tähendab, et repositooriumis on GitHub Actionsi töövoog.
+
+    **Miks see tundub õige:** tööriista seadistamine on nähtav ja selge töö, tava ei ole.
+
+    **Tegelikult:** CI on töötava. Kui harud elavad nädalaid ja ebaõnnestunud kontrolli keegi ei vaata, on töövoog olemas, aga pidevat integratsiooni ei ole. Sama tava toimib ka GitLab CI või Jenkinsiga.
+
 ### Lühikesed harud ja kaitstud põhiharu
 
 CI eeldab, et harud on lühikesed ja liidetakse põhiharusse sama päeva jooksul ([trunk-based development](https://trunkbaseddevelopment.com/)). Kui haru elab kaks nädalat, kontrollib konveier küll iga push'i, aga integreeritakse ikka harva ja suurte tükkidena.
@@ -97,6 +105,8 @@ Põhiharu peale ehitab kogu meeskond, seega peavad kontrollid seal alati õnnest
 
 ### Kontroll kontrollib ainult kirja pandut
 
+Konveieri tulemust usaldatakse rohkem kui inimese pilku, seega peab teadma, mida see tegelikult tõendab.
+
 Konveier kontrollib vormingut ja süntaksit, käivitab testid ja turvaskänni ning ehitab image'i. Õnnestunud kontroll tõendab ainult seda, et kirja pandud kontrollid läksid läbi. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib tulemüüri reegel, mis avab andmebaasi kogu internetile, konveieri ilma veateateta.
 
 ### Kiire tagasiside
@@ -106,6 +116,14 @@ Kontrolli väärtus on kiire tagasiside. Kui tulemust tuleb oodata pool tundi, h
 ### Taristu koodi kontroll
 
 4\. kohtumisel käivitasid vormingu ja süntaksi kontrolli käsitsi enne plaani. Konveieris käivituvad need iga muudatuse järel. Lisaks loeb **staatiline analüüs** koodi ja leiab ohtlikud seaded enne, kui midagi luuakse: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on tööriistad nagu Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile. Skänner leiab, aga otsustab inimene.
+
+??? note "Levinud eksiarvamus: õnnestunud konveier tähendab, et muudatus on korras"
+
+    **Arvatakse:** kui konveier lõpeb veata, võib muudatuse tootmisse viia.
+
+    **Miks see tundub õige:** konveier näeb välja nagu tervikkontroll ja selle tulemus on üks märk.
+
+    **Tegelikult:** konveier kontrollib ainult seda, mis on kontrolliks kirja pandud. Avatud port, vale masina tüüp või loogikaviga läheb läbi, kui keegi pole selle kohta kontrolli kirjutanud. Seepärast loeb teine inimene enne liitmist muudatuse ja plaani läbi.
 
 **Leia viga.** [Üks õpetus](https://dev.to/destinyobs/automating-cloud-deployments-aws-terraform-docker-and-cicd-3i1n) lõpetab GitHub Actionsi töövoo sammuga, mille käsu lõpus on `|| true`. Konveier lõpeb alati õnnestunult. Mis on valesti?
 
@@ -156,6 +174,14 @@ CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. Artefakt 
     | Argo CD | pull | Kubernetese klastris | veebiliides, näitab erinevust Giti ja klastri vahel |
     | Flux | pull | Kubernetese klastris | ilma liideseta, kõik Kubernetese ressurssidena |
 
+??? note "Levinud eksiarvamus: pidev paigaldus tähendab, et tootmisse läheb kontrollimata kood"
+
+    **Arvatakse:** kui inimene ei kinnita, jõuab tootmisse kõik, mis keegi kirjutas.
+
+    **Miks see tundub õige:** inimese kinnitus tundub ainus turvavõrk.
+
+    **Tegelikult:** pidevas paigalduses on kinnituse asemel põhjalikud automaatsed testid, järkjärguline levik ja kiire tagasivõtt. Kontrolli on rohkem, ainult see on automaatne.
+
 ??? info "Süvenemiseks: tarnimisest GitOpsini"
 
     2009\. aastal toimus Belgias Gentis esimene DevOpsDays ([DevOpsDays](https://devopsdays.org/about/)), kust levis mõte, et arendajad ja administraatorid vastutavad tarne eest koos. 2010. aastal kirjeldasid Humble ja Farley konveierit, mis viib muudatuse commit'ist tootmiseni. 2017. aastal tõi Weaveworks käibele mõiste GitOps.
@@ -186,6 +212,19 @@ Taristu koodi puhul on artefakt plaan. 4. kohtumisel lugesid plaani ise enne muu
 
 Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal pilves midagi käsitsi muuta. 4. kohtumisel nimetati seda triiviks. Konveier võib plaani teha ka ajakava järgi ja anda teada, kui tegelik olek erineb koodist.
 
+### Näide: üks taristu muudatus konveieris
+
+Järgmine näide käib läbi kõik eelnevad sammud ühe muudatusega. Arendaja tahab veebiserveri masina suuremaks teha ja muudab koodis masina tüübi `t3.small` asemel `t3.medium`.
+
+1. **Haru ja push.** Muudatus tehakse lühikeses harus ja saadetakse GitHubi. Push käivitab töövoo.
+2. **Kiired kontrollid.** Runner kontrollib vormingut ja süntaksit ning staatiline analüüs vaatab, kas muudatus avab midagi ohtlikku. See võtab alla minuti.
+3. **Plaan pull request'is.** Konveier logib lugemisõigusega rolli alla ja teeb plaani. Plaan näitab ühte muudatust: `Plan: 0 to add, 1 to change, 0 to destroy.` Masina tüübi muutmiseks peatab AWS masina ja käivitab selle uuesti ([AWS-i provider, `instance_type`](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance)).
+4. **Ülevaatus.** Teine inimene loeb koodi ja plaani koos. Ta teab, et peatamine katkestab teenuse mõneks minutiks, ja otsustab, et muudatus tehakse õhtul.
+5. **Liitmine ja muudatus.** Pärast liitmist põhiharusse teeb muutmisõigusega roll plaani uuesti, sest vahepeal võis pilves midagi muutuda, ja rakendab selle.
+6. **Kontroll pärast muudatust.** Konveier kontrollib, et veebileht vastab. Kui ei vasta, võetakse eelmine versioon koodist ja see läbib sama tee.
+
+Kõigis sammudes teeb masin kordamist vajava töö ja inimene teeb otsuse. Kui sama muudatus oleks tehtud konsoolis, ei oleks jäänud jälge, kes, millal ja miks masinat muutis, ja järgmine plaan oleks näidanud triivi.
+
 ### Konveieri õigused pilves
 
 4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused.
@@ -198,6 +237,14 @@ Rolli õigused valitakse **vähimate õiguste** põhimõtte järgi: igaüks saab
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
   <figcaption>Joonis 6.3. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
 </figure>
+
+??? note "Levinud eksiarvamus: OIDC on GitHubi salvestatud salasõna"
+
+    **Arvatakse:** kuskil GitHubi seadetes on ikkagi AWS-i võti, ainult peidetud.
+
+    **Miks see tundub õige:** seadistamisel lisatakse GitHubi rolli nimi ja kõik tundub sarnane saladuse lisamisega.
+
+    **Tegelikult:** GitHubis ei ole AWS-i võtit. Iga töö saab GitHubilt allkirjastatud tõendi ja AWS kontrollib allkirja ning rolli tingimust. Rolli nimi ei ole saladus: ilma õige repositooriumi tõendita sellega midagi teha ei saa.
 
 **Leia viga.** Arendaja tahab, et GitHub Actions saaks masinaid luua, ja kirjutab oma AWS-i võtme töövoofaili:
 
