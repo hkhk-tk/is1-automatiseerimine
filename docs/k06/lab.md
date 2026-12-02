@@ -16,7 +16,7 @@ Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on
 
 ## Algseis ja tulemus
 
-Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osades 9 ja 10 lisad kontrolli ja koristuse. Tulemus on joonisel.
+Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja kui palju vaeva on käsitsi masina tegemine. Osades 4 ja 5 viid sama masina koodi ja state'i ühte kohta. Osades 6 kuni 8 lood klastri, haldad seda ilma avatud portideta ja katsetad masina kadu. Osas 9 kontrollib GitHub Actions iga push'i ja otsib koodist turvavigu. Haru `main` jõuavad ainult kontrollitud muudatused. Osas 10 kustutad kõik. Tulemus on joonisel.
 
 <figure markdown="span">
   ![Kasutaja läheb koormusjaoturisse: port 80 suunab production'i NodePorti 30080, port 81 staging'u NodePorti 30081. AWS-i regioonis eu-north-1 on k3s klaster: server ja töösõlmed too1, too2, too3, kõik t3.small. Production'is töötab Labori seis kahe app01 ja web01 koopiaga ning db01, mc01, rmq01; staging'us igaüks ühe koopiaga. Kõik tekib Terragrundi koodist ühe apply'ga, state on S3-s lukuga ja GitHub Actions kontrollib iga push'i](assets/k06_arhitektuur.png)
@@ -33,7 +33,7 @@ Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja 
     2. Lood Terragrunti ja OpenTofuga klastri, mis käivitab rakenduse kahes keskkonnas ilma sisselogimiseta.
     3. Haldad klastrit ilma avatud portide ja püsivate võtmeteta.
     4. Leiad rikkekatse järel juurpõhjuse ja parandad selle koodis.
-    5. Paned GitHub Actionsi koodi iga push'i järel kontrollima.
+    5. Paned GitHub Actionsi koodi iga push'i järel kontrollima ja turvavigu otsima ning lubad muudatuse haru `main` ainult läbitud kontrolliga.
     6. Kustutad kõik, mida kood lõi, ja kontrollid, et midagi ei jäänud alles.
 
 Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mida ootasid. Kõik muudatused käivad koodi kaudu.
@@ -1231,7 +1231,7 @@ Selles osas käivitab iga push GitHubis töövoo, mis kontrollib, et kood on vor
 
 **CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
-Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui GitHubi vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus õnnestunud.
+Töö käib control'is kaustas `~/kursus` ja GitHubi veebis. Osa on tehtud, kui töövoo **K6 CI** kõik kolm tööd on rohelised ja haru `main` on kaitstud.
 { .osa-algus }
 
 ### 9.1 Esimene töövoog
@@ -1305,11 +1305,134 @@ Enne push'i mõtle läbi, milline töö ebaõnnestub ja millise sammu juures.
 
     `nali` on roheline, `tofu` on punane sammu **Vorming** juures ja logis on failinimi. `Validate` jäi vahele. Paranda: `tofu fmt -recursive k06-aws/moodulid`, commit ja push.
 
+### 9.3 Turvaskänn
+
+`fmt` ja `validate` kontrollivad, kas kood on korrektne. Kas see on ka turvaline, need ei kontrolli. **Checkov** on staatilise analüüsi tööriist. See loeb OpenTofu koodi ja võrdleb seda sadade reeglitega, näiteks kas ketas on krüpteeritud või kas port on maailmale avatud. Checkov AWS-i poole ei pöördu ja võtmeid ei vaja, sest see kontrollib ainult faile.
+
+Iga reegel on kujul `CKV_AWS_<number>`. Iga leitud viga võib kas koodis parandada või põhjendusega erandiks märkida. Erand ilma põhjuseta peidab vea. Põhjusega erand on otsus, mida teine inimene saab üle vaadata.
+
+??? example "Ülesanne: lisa `jobs:` alla töö `skann`"
+
+    ```yaml title=".github/workflows/k06-ci.yml"
+      skann:
+        needs: tofu
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v5
+          - name: Paigalda Checkov
+            run: pipx install checkov==3.4.3
+          - name: Checkov
+            run: checkov -d k06-aws --framework terraform --compact --quiet
+    ```
+
+```bash
+git commit -am "k06: turvaskänn"
+git push
+```
+
+??? success "Oodatav tulemus"
+
+    `nali` ja `tofu` on rohelised, `skann` on punane. Logi lõpus on rida `Passed checks: 58, Failed checks: 33`. Iga vea juures on reegel, ressurss ja fail koos reanumbriga.
+
+Logis on 33 viga, aga reegleid on ainult 13: sama reegel kordub iga masina juures. Kaks reeglit puudutavad masinaid ja nende parandus on lihtne:
+
+- **CKV_AWS_8:** masina ketas ei ole krüpteeritud. Kui ketta koopia satub valedesse kätesse, on andmed loetavad.
+- **CKV_AWS_79:** masina metaandmetele saab ligi ilma tokenita (IMDSv1). Metaandmetes on masina rolli ajutised võtmed. Kui veebirakenduses on viga, mis teeb päringuid rakenduse nimel, saab ründaja need võtmed kätte.
+
+Ülejäänud 11 reeglit nõuavad HTTPS-i, logide bucket'it, WAF-i ja muid asju, mis laboris maksavad lisaraha või vajavad domeeni. Need lähevad erandiks koos põhjusega.
+
+??? example "Ülesanne: lisa failis `moodulid/klaster/main.tf` mõlema `aws_instance` ressursi lõppu, enne `tags` plokki"
+
+    ```hcl
+      root_block_device {
+        encrypted = true
+      }
+
+      metadata_options {
+        http_tokens = "required"
+      }
+    ```
+
+??? example "Ülesanne: fail `k06-aws/.checkov.yaml`"
+
+    Iga erandi järel on kommentaarina põhjus. Kui oled mõne põhjusega teist meelt, paranda selle asemel kood.
+
+    ```yaml title="k06-aws/.checkov.yaml"
+    framework: terraform
+    compact: true
+    quiet: true
+    skip-check:
+      - CKV_AWS_23    # turvagrupi reeglite kirjeldus: nimed ütlevad sama
+      - CKV_AWS_126   # detailne monitooring maksab lisaraha
+      - CKV_AWS_135   # EBS-optimeeritud: t3 masinatel vaikimisi sees
+      - CKV_AWS_2     # HTTPS: laboris pole domeeni ega sertifikaati
+      - CKV_AWS_378   # sama: HTTP sihtgrupp
+      - CKV_AWS_103   # TLS 1.2: HTTPS-i pole
+      - CKV2_AWS_20   # HTTP → HTTPS suunamine: HTTPS-i pole
+      - CKV_AWS_131   # vigaste päiste eemaldamine: laboris ei rakendata
+      - CKV_AWS_91    # koormusjaoturi logid: S3 bucket maksaks lisaks
+      - CKV_AWS_150   # kustutamiskaitse: labor kustutatakse iga kord
+      - CKV2_AWS_28   # WAF maksab lisaraha
+    ```
+
+Töövoos asenda Checkovi käsu võtmed konfiguratsioonifailiga:
+
+```yaml title=".github/workflows/k06-ci.yml"
+          - name: Checkov
+            run: checkov -d k06-aws --config-file k06-aws/.checkov.yaml
+```
+
+```bash
+tofu fmt -recursive k06-aws/moodulid
+git add k06-aws/.checkov.yaml
+git commit -am "k06: ketas krüpteeritud, IMDSv2, põhjendatud erandid"
+git push
+```
+
+??? success "Oodatav tulemus"
+
+    Kõik kolm tööd on rohelised. Töö `skann` logis on `Passed checks: 64, Failed checks: 0, Skipped checks: 0`. Kui tegid lisaülesande 1, on läbitud kontrolle rohkem.
+
+??? question "Miks pole parandatud klastrit vaja uuesti luua?"
+
+    Konveier kontrollib koodi, mitte töötavat klastrit. Kood on nüüd parem ja järgmine `apply` loob masinad krüpteeritud ketastega. Töötav klaster kustutatakse osas 10.
+
+### 9.4 Haru `main` ainult kontrollitud muudatustega
+
+Seni sai igaüks, kellel on repositooriumi õigus, kirjutada haru `main` otse ja punane töövoog ei takistanud midagi. **Haru kaitse** (ruleset) lubab haru `main` muuta ainult **pull request**'i (PR) kaudu ja ainult siis, kui nõutud kontrollid on rohelised. Nii saab konveierist värav: kui kontroll ebaõnnestub, ei saa muudatust ühendada.
+
+??? example "Ülesanne: lisa repositooriumile reegel"
+
+    GitHubis ava oma repositoorium, **Settings → Rules → Rulesets → New ruleset → New branch ruleset**:
+
+    - **Ruleset name:** `main kaitse`;
+    - **Enforcement status:** **Active**;
+    - **Target branches → Add target → Include default branch**;
+    - linnuke **Require a pull request before merging**, **Required approvals** jääb 0;
+    - linnuke **Require status checks to pass**, **Add checks** alt lisa `tofu` ja `skann`;
+    - **Create**.
+
+    Juhend piltidega: [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
+
+Ava PR harust `k06-aws` harusse `main`. GitHubis on pärast push'i kollane riba **Compare & pull request**. Teine võimalus on vahekaart **Pull requests → New pull request**, **base:** `main`, **compare:** `k06-aws`. Pealkiri võib olla `K6`, vajuta **Create pull request**. Ära veel ühenda, koristuse logi tuleb osas 10 samasse harusse.
+
+??? success "Oodatav tulemus"
+
+    PR-i lehe all on kontrollide loend, kus `tofu` ja `skann` on märgitud **Required**. Kui need on rohelised, on nupp **Merge pull request** aktiivne.
+
+Tee meelega turvaviga: kustuta failist `.checkov.yaml` rida `CKV_AWS_126` ja tee push.
+
+Enne push'i mõtle läbi, mis juhtub PR-i lehel.
+
+??? success "Vastus"
+
+    `skann` läheb punaseks, PR-i lehel on **Merging is blocked** ja nõutud kontroll on punane. Lisa rida tagasi, tee commit ja push. PR läheb uuesti roheliseks.
+
 ## Osa 10 · Koristus ja esitamine
 
 Selles osas kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
 
-Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, kaheksa kontrolli annavad `OK` ja töö on esitatud.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, üheksa kontrolli annavad `OK` ja töö on esitatud.
 { .osa-algus }
 
 Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
@@ -1350,13 +1473,17 @@ bash cloud/aws-leftovers.sh -r eu-north-1 | tee k06-aws/logid/koristus.txt
     Midagi jäi alles. Rida ütleb ressursi tüübi ja ID. Kõige sagedamini on see osa 3 masin. Kustuta see ja käivita skript uuesti.
 
 ```bash
-for t in files secrets fmt validate terragrunt klaster ci logid; do bash autograde/check.sh k06 "$t"; done
+for t in files secrets fmt validate terragrunt klaster ci skann logid; do bash autograde/check.sh k06 "$t"; done
 git add k06-aws .github/workflows/k06-ci.yml
 git commit -m "k06: koristus tehtud"
 git push
+```
+
+Oota, kuni PR-i lehel on kontrollid rohelised, ja vajuta **Merge pull request → Confirm merge**. Siis too ühendatud `main` control'i ja tee tag:
+
+```bash
 git switch main
-git merge k06-aws
-git push
+git pull
 git tag k06 && git push origin k06
 ```
 
@@ -1380,6 +1507,17 @@ Tulemuse näed mõne minuti pärast Classroom 50-s.
 
     Lisa töövoogu töö `teata`, mis käivitub ka siis, kui `tofu` kukub (`if: always()`), ja saadab tulemuse Discordi. Webhook'i aadress on repositooriumi saladus `DISCORD_WEBHOOK`.
 
-??? example "5 · Kodutöö: rikke kirjeldus"
+??? example "5 · Argo CD toob muudatused klastrisse"
+
+    Konveier kontrollib koodi, aga klastrisse viis selle seni `terragrunt apply`. GitOpsi tööriist **Argo CD** töötab klastri sees, loeb manifeste Gitist ja viib klastri nendega kooskõlla. Siis ei vaja konveier klastri võtmeid.
+
+    - Paigalda klastrisse Argo CD kergem versioon ilma veebiliideseta, sest t3.small masinas on vähe mälu: [Argo CD core](https://argo-cd.readthedocs.io/en/stable/operator-manual/core/). Käsud käivitad serveris Session Manageri kaudu nagu osas 7. Kergemas versioonis ei teki projekti `default` ise. Loo see `AppProject`'ina, muidu jääb rakendus olekusse `Unknown` ja tingimustes on `Application referencing project default which does not exist`.
+    - Tee repositooriumi kaust `k06-aws/k8s` ühe lihtsa Deployment'iga, näiteks `nginx` kahe koopiaga namespace'is `gitops`.
+    - Sinu repositoorium on privaatne. Tee GitHubis fine-grained token, mis näeb ainult seda repositooriumi ja mille õigus on **Contents: Read-only**. Lisa see Argo CD-le Secret'ina ([Repositories](https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#repositories)). Tokenit Giti ei pane.
+    - Tee `Application`, mis jälgib kausta `k06-aws/k8s` harus `main`, ja lülita sisse `automated` koos `selfHeal: true`.
+
+    Kontroll: muuda Gitis koopiate arv kolmeks, ühenda PR ja vaata mõne minuti pärast `kubectl get deploy -n gitops`. Siis muuda klastris koopiate arvu käsitsi (`kubectl scale`) ja vaata minuti pärast, kas Argo CD pööras selle tagasi. Argo CD kasutab klastris umbes 200 MB mälu.
+
+??? example "6 · Kodutöö: rikke kirjeldus"
 
     Kirjuta oma repositooriumi issue kolme pealkirjaga: **Mis juhtus** (ajajoon Headlampi Events järgi), **Juurpõhjus**, **Mis seda edaspidi ära hoiab**. Kirjuta nii, et sellest saaks aru ka keegi, kes tunnis ei olnud. Ettevõttes nimetatakse sellist kirjeldust postmortem'iks. Tähtaja näed Classroom 50-s.
