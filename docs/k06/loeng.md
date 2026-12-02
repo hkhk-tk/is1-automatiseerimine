@@ -11,7 +11,7 @@ tags:
 
 4\. kohtumisel lõi OpenTofu masinad Proxmoxis ja 5. kohtumisel hoidis Kubernetes rakenduse töös. Mõlemal korral istus keegi terminali taga ja vaatas tulemust. Tööl käivitub automaatika ka siis, kui keegi ei vaata: konveier öösel, masin, mis kaob nädalavahetusel, töökaaslane, kes teeb samal ajal sama muudatust.
 
-Tänase loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see töötaks ilma inimeseta ohutult?** Iga osa vastab sellele ühe nurga alt. Näited tulevad praktikumist: Labori seis kolib AWS-i Kubernetese klastrisse.
+Tänase loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see töötaks ilma inimeseta ohutult?** Iga osa vastab sellele ühe nurga alt. Näited tulevad praktikumist: Labori seis viiakse üle AWS-i Kubernetese klastrisse.
 
 ??? abstract "Õpiväljundid"
 
@@ -50,7 +50,7 @@ config = {
   <figcaption>Joonis 6.2. Ühine fail, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
 </figure>
 
-Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab, kolitakse state ümber. Kolimisel on üks ohtlik hetk: uus state on tühi. Proovis näitas `plan` sel hetkel `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
+Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab, viiakse state üle ühte kohta. Ülekandmisel on üks ohtlik hetk: uus state on tühi. Praktikumi proovis 1.12.2026 näitas `plan` sel hetkel `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
 
 ??? question "Leia viga: näide internetist"
 
@@ -73,18 +73,18 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 
 **Hind:** state on nüüd kriitiline. Kes sellele ja kontole ligi pääseb, saab muuta kõike.
 
-**Praktikumis:** osa 5, nõuded 1 ja 2. Kolid osa 4 masina Terragrunti, näed tühja state'i hoiatust ja lukku.
+**Praktikumis:** osa 5, nõuded 1 ja 2. Viid osa 4 masina Terragrunti üle, näed tühja state'i hoiatust ja lukku.
 
 ## 2. Ligipääs ilma võtmeta
 
 Ligipääs on küsimus, mis jäi eelmisest osast. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle kiiresti ja kasutavad sinu kontot.
 
 <figure markdown="span">
-  ![Vasakul töövoofail, milles on püsiv võti AKIA: kehtib igavesti ja Gitis näeb seda igaüks. Paremal GitHub tõendab AWS-ile, et töö tuleb sellest repositooriumist, saab rolli ja ühetunnise sessiooni](assets/k06_l_oidc.png)
-  <figcaption>Joonis 6.3. Püsiv võti ja lühiajaline luba (Talvik, 2026).</figcaption>
+  ![Vasakul töövoofail, milles on püsiv võti AKIA: kehtib igavesti ja Gitis näeb seda igaüks. Paremal GitHub tõendab AWS-ile, et töö tuleb sellest repositooriumist, saab rolli ja ühetunnised ajutised volitused](assets/k06_l_oidc.png)
+  <figcaption>Joonis 6.3. Püsiv võti ja ajutised volitused (Talvik, 2026).</figcaption>
 </figure>
 
-Valik on lühiajaline luba. Inimene logib sisse brauseri kaudu (`aws login`) ja saab mõneks tunniks kehtiva sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)). Masin saab õigused **rollist**. Konveier tõendab **OIDC**-ga, et töö tuleb just sellest repositooriumist, ja saab rolli sessiooni ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). Koodis ega seadetes pole midagi, mida varastada. Roll lubab ainult seda, mida tööks vaja ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
+Valik on **ajutised volitused**, mis kehtivad mõne tunni ja aeguvad ise. Inimene saab need brauseris sisse logides: `aws login` loob sessiooni ([AWS CLI sisselogimine](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)). Masin saab ajutised volitused **rollist**. Konveier tõendab **OIDC**-ga, et töö tuleb just sellest repositooriumist, ja saab rolli ajutised volitused ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)). Koodis ega seadetes pole midagi, mida varastada. Roll lubab ainult seda, mida tööks vaja ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
 
 ```hcl title="k06-aws/moodulid/alus/main.tf"
 Condition = {
@@ -121,7 +121,7 @@ Muudatust kontrollib masin, enne kui see jõuab pilve. **CI** (continuous integr
   <figcaption>Joonis 6.4. CI kontrollib, CD viib serverisse (Talvik, 2026).</figcaption>
 </figure>
 
-Enne CI-d kontrollis koodi inimene, kui meelde tuli, või Jenkins ettevõtte oma serveris. Praegu on CI koodihoidla osa: GitHub Actions avati kõigile 2019. aastal, GitLabis on sama GitLab CI. Sa oled GitHub Actionsit juba näinud: kui teed tag'i `k05`, ehitab see Classroom 50 tulemuse.
+Enne CI-d kontrollis koodi inimene, kui meelde tuli, või Jenkins ettevõtte oma serveris. Praegu on CI koodihoidla osa: GitHub Actions avati kõigile 2019. aastal, GitLabis on sama GitLab CI. Sa oled GitHub Actionsit juba näinud: kui teed tag'i `k05`, käivitab GitHub Actions testid ja Classroom 50 arvutab nende põhjal tulemuse.
 
 GitHub Actionsi töövoog on fail kaustas `.github/workflows/` ([GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions)). **Sündmus** (`on: push`) käivitab töövoo. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**. **Sammud** (`steps`) on käsud järjest. `needs` paneb töö ootama eelmist.
 
@@ -154,7 +154,7 @@ jobs:
 
 ## 4. Masin kaob
 
-Masin kaob, ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustutamine. Kubernetes hoiab soovitud arvu koopiaid töös, aga ei tea iseenesest, et koopiad peaksid olema eri masinates. Proovis pani Kubernetes tootmise mõlemad `app01` koopiad samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes pod'id mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
+Masin kaob ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustutamine. Kubernetes nimetab klastri masinat **sõlmeks** (node) ja rakenduse koopiat **pod'iks**. Edaspidi on tekstis masin ja koopia. Kubernetes hoiab soovitud arvu koopiaid töös, aga ei tea iseenesest, et koopiad peaksid olema eri masinates. Proovis pani Kubernetes tootmise mõlemad `app01` koopiad samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes koopiad mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
 
 <figure markdown="span">
   ![Vasakul kolm masinat, mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja proovis vastas tootmine 30 kontrollist 27 korda](assets/k06_l_rike.png)
@@ -163,9 +163,9 @@ Masin kaob, ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustu
 
 Rikkekindlus koosneb neljast osast:
 
-- **Koopiad eri masinates.** `topologySpreadConstraints` jagab pod'id masinate vahel.
-- **Kiire kolimine.** `tolerationSeconds: 30` tõstab pod'id rikkis sõlmelt 30 sekundiga.
-- **Valmiduse kontroll** (readiness). Pod saab liiklust alles siis, kui `/health` vastab. Koormusjaotur küsib sama aadressi ja ei saada päringuid masinale, mis ei vasta.
+- **Koopiad eri masinates.** `topologySpreadConstraints` jagab koopiad masinate vahel.
+- **Kiire ümberpaigutamine.** `tolerationSeconds: 30` tõstab koopiad rikkis masinast 30 sekundiga mujale.
+- **Valmiduse kontroll** (readiness). Koopia saab liiklust alles siis, kui `/health` vastab. Koormusjaotur küsib sama aadressi ja ei saada päringuid masinale, mis ei vasta.
 - **Elusoleku kontroll** (liveness) kontrollib ainult seda, kas protsess elab. Proovis oli liveness esialgu seotud `/health`-iga, mis kontrollib ka RabbitMQ-d. Kui RabbitMQ kadus, taaskäivitas Kubernetes rakendust uuesti ja uuesti, kuigi rakendus ise töötas. Üks puuduv sõltuvus viis maha kogu rakenduse.
 
 ```yaml title="k06-aws/moodulid/klaster/labseis.yaml.tftpl"
@@ -176,7 +176,7 @@ topologySpreadConstraints:
     labelSelector: {matchLabels: {app: app01}}
 ```
 
-Parandatud koodiga kustutati proovis masin, kus oli üks `app01`. Tootmine vastas 30 kontrollist 27 korda. Umbes 45 sekundit ei vastanud see, kuni koormusjaotur masina välja arvas.
+Parandatud koodiga kustutati proovis masin, kus oli üks `app01` koopia. Tootmine vastas 30 kontrollist 27 korda. Tootmine ei vastanud umbes 45 sekundit, kuni koormusjaotur lõpetas rikkis masinale päringute saatmise.
 
 ??? question "Leia viga: näide internetist"
 
@@ -184,7 +184,7 @@ Parandatud koodiga kustutati proovis masin, kus oli üks `app01`. Tootmine vasta
 
     ??? success "Vastus"
 
-        Uus masin tuleb seadistada samamoodi käsitsi, umbes 40 käsku. Keegi ei mäleta täpset järjekorda ja uus masin tuleb eelmisest erinev. Tulemüüri ja SELinuxi väljalülitamine on turvaauk. Koodiga loodud klastris paigaldab `user_data` Kubernetese ise ja töösõlm liitub ise: `apply` teeb kadunud masina uuesti.
+        Uus masin tuleb seadistada samamoodi käsitsi, umbes 40 käsku. Keegi ei mäleta täpset järjekorda ja uus masin tuleb eelmisest erinev. Tulemüüri ja SELinuxi väljalülitamine on turvaauk. Koodiga loodud klastris paigaldab `user_data` Kubernetese ise ja uus masin liitub klastriga ise: `apply` teeb kadunud masina uuesti.
 
 **Hind:** iga koopia ja masin maksab. Kes jälgib, mis pilve alles jääb?
 
