@@ -59,9 +59,7 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mid
 
 Selles osas ei automatiseeri veel midagi. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
 
-**Eesmärk:** oled konsoolis sisse loginud, regioon on Stockholm ja tead, kus on masinad.  
-**Kontroll:** EC2 lehel on regioon `eu-north-1` ja masinate loend on tühi.  
-**Kus:** sinu arvuti brauser.
+Osa lõpus oled konsoolis sisse loginud ja EC2 lehel on regioon `eu-north-1`. Masinate loend on veel tühi. Töö käib sinu arvuti brauseris.
 
 Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kaks sõna, mida täna kogu aeg kasutad:
 
@@ -95,11 +93,9 @@ Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Ava vasakult 
 
 ## Osa 2 · Tööriistad ja sisselogimine control'is
 
-**Mida automatiseerid:** sisselogimise. Edaspidi kasutavad OpenTofu ja Terragrunt sama ajutist sessiooni ja koodis ei ole ühtegi võtit.
+Selles osas paigaldad control'i tööriistad ja logid AWS-i sisse. Edaspidi kasutavad OpenTofu ja Terragrunt sama ajutist sessiooni ja koodis ei ole ühtegi võtit.
 
-**Eesmärk:** control'is on AWS CLI, SSM-i plugin, OpenTofu ja Terragrunt ning `aws` töötab sinu kontoga.  
-**Kontroll:** `aws sts get-caller-identity` näitab sinu kontot ja faili `~/.aws/credentials` pole.  
-**Kus:** control, kaust `~/kursus`.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui `aws sts get-caller-identity` näitab sinu kontot ja faili `~/.aws/credentials` ei ole.
 
 ### 2.1 Haru ja kaust
 
@@ -183,9 +179,7 @@ Ka siin ei automatiseeri veel midagi. Ühe masina tegemine AWS CLI käskudega n�
 
 **EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**). Käsitsi tegemine näitab, mis on vaja ja kui palju käske see võtab.
 
-**Eesmärk:** EC2 masin töötab, sinna saab SSH-ga sisse ja pärast kontrolli on see kustutatud.  
-**Kontroll:** `ssh ubuntu@<avalik IP> hostname` vastab ja lõpus näitab `aws ec2 describe-instances` olekut `terminated`.  
-**Kus:** control.
+Töö käib control'is. Osa on tehtud, kui `ssh ubuntu@<avalik IP> hostname` vastab ja masin on lõpuks kustutatud.
 
 ### 3.1 Security group
 
@@ -268,7 +262,7 @@ aws ec2 delete-security-group --group-name k06-kasitsi
 
 ## Osa 4 · Sama masin OpenTofuga
 
-**Mida automatiseerid:** sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keegi sinna sisse logiks.
+Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keegi sinna sisse logiks.
 
 <figure markdown="span">
   ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
@@ -277,9 +271,7 @@ aws ec2 delete-security-group --group-name k06-kasitsi
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
 
-**Eesmärk:** `tofu apply` loob security groupi, võtme ja masina, masin paneb üles lehe ja OpenTofu annab välja masina IP.  
-**Kontroll:** teine `tofu plan` ütleb `No changes` ja `curl http://$(tofu output -raw ip)` näitab rida `Tere pilvest!`.  
-**Kus:** control, kaust `~/kursus/k06-aws/yksik`.
+Töö käib control'is kaustas `~/kursus/k06-aws/yksik`. Osa on tehtud, kui teine `tofu plan` ütleb `No changes` ja `curl` näitab masina lehelt rida `Tere pilvest!`.
 
 ### 4.1 Provider ja muutuja
 
@@ -330,7 +322,6 @@ tofu validate
 ??? success "Oodatav tulemus"
 
     `init` laadib provider'i `hashicorp/aws` ja `validate` ütleb `Success!`.
-
 
 ### 4.2 Security group, võti ja masin
 
@@ -479,13 +470,11 @@ git commit -m "k06: EC2 OpenTofuga, leht user_data'ga"
 
 ## Osa 5 · Kolimine Terragrunti
 
-**Mida automatiseerid:** state'i hoidmise. Seni on state control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi, ja kaks inimest võivad korraga `apply` teha. Ettevõttes on state ühes kohas, krüpteeritud ja lukuga. Projekt algab tihti ühest kaustast ja kolitakse hiljem ümber. Täna teed sama.
+Selles osas viid state'i ühte kohta. Seni on state control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi, ja kaks inimest võivad korraga `apply` teha. Ettevõttes on state ühes kohas, krüpteeritud ja lukuga. Projekt algab tihti ühest kaustast ja kolitakse hiljem ümber. Täna teed sama.
 
 **Terragrunt** on tööriist OpenTofu ümber. See loob state'i bucketi, kirjutab igasse kausta sama `backend` ploki ja käivitab mitu kausta õiges järjekorras ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
 
-**Eesmärk:** osa 4 masin on Terragrunti all ja state on S3-s. Ühtegi ressurssi ei loodud uuesti.  
-**Kontroll:** `terragrunt plan` ütleb `No changes` ja teine `plan` samal ajal saab lukuvea.  
-**Kus:** control, kaust `~/kursus/k06-aws`. Täidab nõuded 1 ja 2.
+Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masin on Terragrunti all, state on S3-s ja ühtegi ressurssi ei loodud uuesti. `terragrunt plan` ütleb siis `No changes` ja teine samaaegne `plan` saab lukuvea. Osa täidab nõuded 1 ja 2.
 
 ### 5.1 Kaustad
 
@@ -638,11 +627,9 @@ git commit -m "k06: üks masin Terragrunti all, state S3-s"
 
 ## Osa 6 · Klaster koodist
 
-**Mida automatiseerid:** kogu keskkonna loomise. Üks käsk loob tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
+Selles osas loob üks käsk tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
 
-**Eesmärk:** Labori seis vastab koormusjaoturi kaudu tootmises ja staging'us.  
-**Kontroll:** `/health` mõlemas: `{"status":"UP","db":"UP","queue":"UP","cache":"UP"}`.  
-**Kus:** control, kaust `~/kursus/k06-aws`. Täidab nõuded 1, 3 ja 6.
+Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` vastab nii tootmises kui ka staging'us `"status":"UP"`. Osa täidab nõuded 1, 3 ja 6.
 
 ### 6.1 Valmis failid
 
@@ -1034,11 +1021,9 @@ git commit -m "k06: klaster Terragrundiga, Labori seis kahes keskkonnas"
 
 ## Osa 7 · Haldus ilma avatud portideta
 
-**Mida automatiseerid:** ligipääsu. Masinasse ei logita SSH-ga ja ühtegi haldusporti pole internetis. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
+Selles osas haldad klastrit ilma SSH-ta ja ilma ühegi avatud haldusportita. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
 
-**Eesmärk:** näed klastrit käsurealt ja Headlampist.  
-**Kontroll:** `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging.  
-**Kus:** control. Täidab nõude 5.
+Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging. Osa täidab nõude 5.
 
 ### 7.1 Käsurida serveris
 
@@ -1099,11 +1084,9 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 ## Osa 8 · Rikkekatse
 
-**Mida automatiseerid:** taastumise. Masin kaob. Kas tootmine jääb ellu ilma, et keegi midagi teeks?
+Selles osas kaob üks masin ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
 
-**Eesmärk:** leiad, miks tootmine masina kadudes maha läks, ja parandad selle koodis.  
-**Kontroll:** teisel katsel vastab tootmine ka masina kustutamise ajal.  
-**Kus:** control ja AWS-i konsool. Täidab nõude 4.
+Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal. Osa täidab nõude 4.
 
 ### 8.1 Kus koopiad on
 
@@ -1195,13 +1178,11 @@ git commit -m "k06: koopiad eri masinatele, rike 30 sekundiga"
 
 ## Osa 9 · Kontroll iga push'iga
 
-**Mida automatiseerid:** koodi kontrolli. Iga push käivitab GitHubis töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
+Selles osas käivitab iga push GitHubis töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
 
 **CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
-**Eesmärk:** push käivitab töövoo, mis kontrollib OpenTofu mooduleid.  
-**Kontroll:** vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus roheline.  
-**Kus:** control, kaust `~/kursus`. Täidab nõude 7.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui GitHubi vahekaardil **Actions** on töövoo **K6 CI** viimane käivitus õnnestunud. Osa täidab nõude 7.
 
 ### 9.1 Esimene töövoog
 
@@ -1276,11 +1257,9 @@ Tee meelega viga: lisa failis `moodulid/klaster/main.tf` reale `region` tühikui
 
 ## Osa 10 · Koristus ja esitamine
 
-**Mida automatiseerid:** lõpetamise. Kõik, mis kood lõi, kustutab kood. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
+Selles osas kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
 
-**Eesmärk:** kontol pole midagi, mis kulutab krediiti, ja töö on esitatud.  
-**Kontroll:** koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole` ja kaheksa kontrolli annavad `OK`.  
-**Kus:** control, kaust `~/kursus`. Täidab nõude 8.
+Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, kaheksa kontrolli annavad `OK` ja töö on esitatud. Osa täidab nõude 8.
 
 Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
 
