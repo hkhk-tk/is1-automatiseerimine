@@ -130,10 +130,6 @@ AWS-is saavad ajutised volitused kolm osapoolt:
 - **masin** saab need IAM-rollist, mis on masina küljes;
 - **konveier** saab need OIDC kaudu: GitHub tõendab, millisest repositooriumist ja harust töö tuleb.
 
-<figure markdown="span">
-  ![Püsiv võti kehtib, kuni keegi selle kustutab, annab omaniku kõik õigused ja on lekke korral kasulik igavesti. Ajutine volitus kehtib tunni, lubab ainult selle töö ja aegub ise](assets/k06_t_volitused.png)
-  <figcaption>Joonis 6.3. Püsiv võti ja ajutine volitus (Talvik, 2026).</figcaption>
-</figure>
 
 Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel avab **Session Manager** terminali rolli õigustega ja iga sessioon jääb logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Azure'is ja Google Cloudis on samad põhimõtted teiste nimedega.
 
@@ -155,7 +151,7 @@ Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nim
 
 <figure markdown="span">
   ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
-  <figcaption>Joonis 6.4. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
+  <figcaption>Joonis 6.3. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
 </figure>
 
 ### Pidev integratsioon
@@ -180,7 +176,7 @@ Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. Gi
 
 <figure markdown="span">
   ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI roheline, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
-  <figcaption>Joonis 6.5. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
+  <figcaption>Joonis 6.4. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
 ### Pidev tarnimine ja paigaldus
@@ -211,7 +207,7 @@ Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult
 
 <figure markdown="span">
   ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
-  <figcaption>Joonis 6.6. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.5. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
 </figure>
 
 Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
@@ -296,7 +292,7 @@ AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation
 
 <figure markdown="span">
   ![Regioonis on kaks tsooni, kummaski kaks masinat. Koopiad on eri tsoonide masinates](assets/k06_t_torkepiir.png)
-  <figcaption>Joonis 6.7. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.6. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
 </figure>
 
 Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
@@ -323,7 +319,7 @@ Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Kä
 
 <figure markdown="span">
   ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.8. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
 </figure>
 
 Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus inseneridel, finantsil ja ärijuhtidel on kulu eest ühine vastutus ja igaüks näeb oma ressursside kulu ([FinOps Foundation](https://www.finops.org/introduction/what-is-finops/)). Selleks peab iga ressurss ütlema, kelle oma see on.
