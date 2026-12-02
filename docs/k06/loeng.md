@@ -170,8 +170,8 @@ Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel
 Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
 
 <figure markdown="span">
-  ![Lõpmatuse märk: vasak silmus CI, kus on kood, ehitus, test ja artefakt; parem silmus CD, kus on väljalase, paigaldus, käitus ja jälgimine. Iga muudatus läbib sama ringi](assets/k06_l_cicd_ring.png)
-  <figcaption>Joonis 6.4. CI ja CD on üks ring: jälgimine annab järgmise muudatuse (Talvik, 2026).</figcaption>
+  ![Lõpmatuse märk. CI pool: plaan issue'na, kood Gitis ja GitHubis, ehitus Maveni ja Dockeriga, test tofu validate ja Trivyga. Keskel väljalase registrisse. CD pool: paigaldus Terragrundi ja Argo CD-ga, käitus Kubernetesis ja AWS-is, jälgimine Prometheusega, mis annab järgmise plaani](assets/k06_l_cicd_ring.png)
+  <figcaption>Joonis 6.4. CI ja CD etapid ning kursuse tööriistad nende juures (Talvik, 2026).</figcaption>
 </figure>
 
 ### Pidev integratsioon
