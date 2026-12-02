@@ -194,6 +194,11 @@ CI eeldab lühikesi harusid. **Trunk-based development** tähendab, et haru teha
 
 Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. GitHubis hoiab seda **haru kaitse** (branch protection): liitmine on keelatud, kuni konveier on roheline ja keegi on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). Nii ei sõltu roheline `main` sellest, kas keegi märkas punast tulemust.
 
+<figure markdown="span">
+  ![Haru tehakse main'ist. Push käivitab konveieri, CI on punane, parandus ja uus push, CI on roheline, ülevaatus, liitmine main'i, CI main'is ja artefakt. Seejärel CD viib sama artefakti staging'usse ja tootmisse](assets/k06_t_voog.png)
+  <figcaption>Joonis 6.5. Muudatuse tee harust tootmisse (Talvik, 2026, ByteByteGo joonise <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">CI/CD workflow</a> põhjal).</figcaption>
+</figure>
+
 ### Pidev tarnimine ja paigaldus
 
 CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse. Mõlemat lühendatakse CD-ks.
@@ -222,7 +227,7 @@ Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult
 
 <figure markdown="span">
   ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
-  <figcaption>Joonis 6.5. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.6. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
 </figure>
 
 Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
@@ -319,7 +324,7 @@ AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation
 
 <figure markdown="span">
   ![Regioonis on kaks tsooni, kummaski kaks masinat. Koopiad on eri tsoonide masinates](assets/k06_t_torkepiir.png)
-  <figcaption>Joonis 6.6. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.7. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
 </figure>
 
 Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
@@ -346,7 +351,7 @@ Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Kä
 
 <figure markdown="span">
   ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.8. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
 </figure>
 
 Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus inseneridel, finantsil ja ärijuhtidel on kulu eest ühine vastutus ja igaüks näeb oma ressursside kulu ([FinOps Foundation](https://www.finops.org/introduction/what-is-finops/)). Selleks peab iga ressurss ütlema, kelle oma see on.
