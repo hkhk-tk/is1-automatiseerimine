@@ -36,7 +36,7 @@ Labori seis töötab kooli Proxmoxis. Kui serveriruumis on hooldus või rike, on
 
 **Piirangud:** AWS-i Free plani konto lubab ainult osa masinatüüpe ja kursusel kasutad regiooni `eu-north-1` (Stockholm). Labori seisu image'id on valmis registris `ghcr.io/hkhk-tk/labori-seis-*`. Need on ehitatud 3. kohtumise Dockerfile'idest ([hkhk-tk/labori-seis-images](https://github.com/hkhk-tk/labori-seis-images)).
 
-**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 12 senti tunnis. Osa 10 kustutab kõik.
+**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis. Osa 10 kustutab kõik.
 
 ??? abstract "Õpiväljundid"
 
@@ -1176,7 +1176,7 @@ Klaster on uus, seega korda 8.1 ja 8.2: leia masin, kus on üks `app01`, kustuta
 
 ??? success "Oodatav tulemus"
 
-    Koopiad on eri masinates. Proovis vastas tootmine 30 kontrollist 27 korda koodiga 200. Umbes 45 sekundit ei vastanud see, kuni koormusjaoturi tervisekontroll masina välja arvas.
+    Koopiad on eri masinates. Proovis kontrolliti tootmist iga 10 sekundi järel ja see vastas 30 kontrollist 27 korda koodiga 200. Kolm kontrolli ebaõnnestusid, kuni koormusjaoturi tervisekontroll masina eemaldas.
 
 ??? question "Kontrolli ennast"
 
@@ -1324,7 +1324,7 @@ Tulemuse näed mõne minuti pärast Classroom 50-s.
 
 ??? example "3 · Kiirem taastumine"
 
-    Rikkekatses ei vastanud tootmine umbes 45 sekundit. Muuda koormusjaoturi tervisekontrolli (`healthy_threshold`, `unhealthy_threshold`, `interval`) nii, et aeg lüheneb. Mõõda sama tsükliga nagu osas 8.2. Dokumentatsioon: [target group health checks](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html).
+    Rikkekatses ebaõnnestus kolm kontrolli 30-st. Muuda koormusjaoturi tervisekontrolli (`healthy_threshold`, `unhealthy_threshold`, `interval`) nii, et aeg lüheneb. Mõõda sama tsükliga nagu osas 8.2. Dokumentatsioon: [target group health checks](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html).
 
 ??? example "4 · Teade Discordi"
 

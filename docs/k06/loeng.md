@@ -9,7 +9,7 @@ tags:
 
 # Loeng: automaatika, mis töötab ilma inimeseta
 
-4\. kohtumisel lõi OpenTofu masinad Proxmoxis ja 5. kohtumisel hoidis Kubernetes rakenduse töös. Mõlemal korral istus keegi terminali taga ja vaatas tulemust. Tööl käivitub automaatika ka siis, kui keegi ei vaata: konveier öösel, masin, mis kaob nädalavahetusel, töökaaslane, kes teeb samal ajal sama muudatust.
+4\. kohtumisel lõi OpenTofu masinad Proxmoxis ja 5. kohtumisel hoidis Kubernetes rakenduse töös. Mõlemal korral istus keegi terminali taga ja vaatas tulemust. Ettevõttes käivitub automaatika ka siis, kui keegi ei vaata: konveier öösel, masin, mis kaob nädalavahetusel, töökaaslane, kes teeb samal ajal sama muudatust.
 
 Tänase loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see töötaks ilma inimeseta ohutult?** Iga osa vastab sellele ühe nurga alt. Näited tulevad praktikumist: Labori seis viiakse üle AWS-i Kubernetese klastrisse.
 
@@ -36,15 +36,29 @@ Ettevõttes on state ühes kohas, näiteks S3-s. Bucket hoiab iga muudatust eral
   <figcaption>Joonis 6.1. Apply sammud, kui state ja lukk on S3-s (Talvik, 2026).</figcaption>
 </figure>
 
+Ilma lisatööriistata kirjutatakse `backend`-plokk igasse kausta eraldi ning bucketi nimi ja võti kopeeritakse käsitsi. Kui uues kaustas jääb `key` muutmata, kirjutavad kaks keskkonda sama state'i üle.
+
 **Terragrunt** on tööriist OpenTofu ümber ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Üks fail `root.hcl` ütleb, kus on state, ja kõik kaustad kasutavad seda. Kood on **moodulites**, mis ei tea, kus neid kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega konkreetne keskkond töötab. Uus keskkond on üks uus fail.
 
 ```hcl title="k06-aws/root.hcl"
-config = {
-  bucket       = "k06-state-${get_aws_account_id()}"
-  key          = "${path_relative_to_include()}/terraform.tfstate"
-  encrypt      = true
-  use_lockfile = true
+remote_state {
+  backend = "s3"
+  config = {
+    bucket       = "k06-state-${get_aws_account_id()}"
+    key          = "${path_relative_to_include()}/terraform.tfstate"
+    region       = "eu-north-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
+```
+
+`key` arvutatakse kausta nimest, nii et iga keskkond saab oma state'i. Keskkonna fail ütleb ainult, millist moodulit ja milliseid väärtusi kasutada:
+
+```hcl title="k06-aws/live/klaster/terragrunt.hcl"
+include "root" { path = find_in_parent_folders("root.hcl") }
+terraform { source = "../../moodulid/klaster" }
+inputs = { omanik = "<sinu-nimi>", image_tag = "k6" }
 ```
 
 <figure markdown="span">
@@ -54,7 +68,7 @@ config = {
 
 Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab, viiakse state üle ühte kohta. Ülekandmisel on üks ohtlik hetk: uus state on tühi.
 
-1.12.2026 tehtud katses näitas `plan` sel hetkel `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
+1.12.2026 tehtud katses viidi Terragrunti üle üks masin koos turvagrupi, kolme reegli ja võtmega. Tühja state'iga näitas `plan` `Plan: 6 to add`, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
 
 ??? question "Leia viga: näide internetist"
 
@@ -69,11 +83,11 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
     }
     ```
 
-    Samas koodis on klaster `role_arn = aws_iam_role.iam-role-eks-cluster.arn`, aga roll on defineeritud nimega `eks-cluster-role`. Mida märkad?
+    Mida peab enne tegema, et see töötaks? Mis juhtub, kui teine keskkond kasutab sama koodi?
 
     ??? success "Vastus"
 
-        Kõigepealt see, et viide on ressursile, mida koodis pole: `tofu validate` annab vea ja kood ei ole kunagi töötanud. Lukk on eraldi DynamoDB tabelis, mille peab enne ise looma. Uuemates versioonides saab luku panna S3-sse endasse (`use_lockfile = true`) ja lisatabelit pole vaja. Bucketi nimi on koodi kirjutatud. Terragrunti `root.hcl` paneb nime ühte kohta ja arvutab selle konto numbrist.
+        Bucket ja DynamoDB tabel tuleb enne käsitsi luua. Need jäävad koodist välja ja hiljem ei tea keegi, kes need lõi. OpenTofu 1.10-st alates saab luku panna S3-sse endasse (`use_lockfile = true`) ja lisatabelit pole vaja. Nimed ja regioon on koodi kirjutatud: teine keskkond kopeerib ploki ja peab meeles pidama, et `key` muuta, muidu kirjutab see sama state'i üle. Terragrunti `root.hcl` arvutab bucketi nime konto numbrist ja `key` kausta nimest.
 
 **Kompromiss:** state on nüüd kriitiline. Kes sellele ja kontole ligi pääseb, saab muuta kõike.
 
@@ -81,7 +95,7 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 
 ## 2. Ligipääs ilma võtmeta
 
-Ligipääs on küsimus, mis jäi eelmisest osast. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed otsijad selle kiiresti ja kasutavad sinu kontot.
+Eelmine osa jättis lahtiseks, kes state'ile ja kontole ligi pääseb. Automaatika, mis muudab taristut, vajab õigusi. Lihtsaim on anda talle **püsiv võti**: kaks pikka sõnet, mis kehtivad, kuni keegi need kustutab. Kui selline võti satub Giti, leiavad automaatsed skannerid selle kiiresti ja kasutavad sinu kontot.
 
 Valik on **ajutised volitused**, mis kehtivad mõne tunni ja aeguvad ise. Inimene saab need brauseris sisse logides: `aws login` loob sessiooni ([AWS CLI sisselogimise juhend](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
 
@@ -98,7 +112,11 @@ Condition = {
 }
 ```
 
-Sama mõte kehtib halduse kohta. Klastri masinatel pole SSH-võtit ega avatud porti 22. **Session Manager** avab terminali rolli õigustega ja iga sessioon jääb AWS-i logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Rakenduse paroole ei ole koodis ega state'is: need luuakse klastris käivitamisel.
+Tingimuse lõpus olev `*` lubab rolli kasutada igalt harult ja pull request'ilt. Siin on see teadlik valik, sest roll ainult loeb (`ReadOnlyAccess`) ja `plan` peab töötama ka pull request'is. Roll, mis teeb `apply`, kitsendatakse haruni `main`: `repo:<org>/<repo>:ref:refs/heads/main`.
+
+Sama mõte kehtib halduse kohta. Klastri masinatel pole SSH-võtit ega avatud porti 22. **Session Manager** avab terminali rolli õigustega ja iga sessioon jääb AWS-i logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Rakenduse paroole ei ole koodis ega state'is: serveri käivitusskript loob need klastris käsuga `openssl rand`.
+
+1.12.2026 tehtud katses olid pärast `aws login`-it kaustas `~/.aws/` failid `config` ja `login`. Faili `credentials` ei olnud: püsivat võtit kettal pole.
 
 ??? question "Leia viga"
 
@@ -131,7 +149,7 @@ Enne CI-d kontrollis koodi inimene, kui meelde tuli, või Jenkins ettevõtte oma
 
 GitHub Actionsi töövoog on fail kaustas `.github/workflows/` ([GitHub Actionsi mõisted](https://docs.github.com/en/actions/get-started/understand-github-actions)). **Sündmus** (`on: push`) käivitab töövoo. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**.
 
-**Sammud** (`steps`) on käsud järjest. `needs` paneb töö ootama eelmist.
+**Sammud** (`steps`) on käsud järjest.
 
 ```yaml title=".github/workflows/k06-ci.yml"
 on:
@@ -144,9 +162,14 @@ jobs:
       - uses: actions/checkout@v5
       - uses: opentofu/setup-opentofu@v1
       - run: tofu fmt -check -recursive k06-aws/moodulid
+      - run: |
+          for m in k06-aws/moodulid/*/; do
+            tofu -chdir=$m init -backend=false -input=false
+            tofu -chdir=$m validate
+          done
 ```
 
-`fmt` ja `validate` ei vaja AWS-i: need kontrollivad koodi, aga ei küsi pilvest midagi. `plan` vajab lugemisõigust ja saab selle OIDC rolliga.
+`fmt` ja `validate` ei vaja AWS-i: need kontrollivad koodi, aga ei küsi pilvest midagi. `init -backend=false` laadib alla ainult providerid ega puuduta state'i. `plan` vajab pilves lugemisõigust: selle annab osas 2 kirjeldatud OIDC roll, praktikumis on see lisaülesanne.
 
 ??? question "Leia viga: terve konveier internetist"
 
@@ -154,7 +177,7 @@ jobs:
 
     ??? success "Vastus"
 
-        Andmebaas paistab internetti ja SSH on kõigile lahti. `latest` võib iga kord tuua teise versiooni ja keegi ei tea, mis töötab. Parool käsureal jääb protsesside loendisse. `|| true` peidab vead: konveier on roheline ka siis, kui midagi kukkus. Konveier peab vea korral peatuma.
+        Andmebaas on internetist kättesaadav ja SSH on kõigile lahti. `latest` võib iga kord tuua teise versiooni ja keegi ei tea, mis töötab. Parool käsureal jääb protsesside loendisse. `|| true` peidab vead: konveier on roheline ka siis, kui midagi kukkus. Konveier peab vea korral peatuma.
 
 **Kompromiss:** kontroll näeb koodi, mitte töötavat süsteemi. Mis saab, kui masin kaob pärast `apply`-d?
 
@@ -162,7 +185,7 @@ jobs:
 
 ## 4. Masin kaob
 
-Masin kaob ja tööl juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustutamine. Kubernetes nimetab klastri masinat **sõlmeks** (node) ja rakenduse koopiat **pod'iks**. Edaspidi on tekstis masin ja koopia.
+Masin kaob ja töökohal juhtub see ilma hoiatuseta: riistvara rike, hooldus, kustutamine. Kubernetes nimetab klastri masinat **sõlmeks** (node) ja rakenduse koopiat **pod'iks**. Edaspidi on tekstis masin ja koopia.
 
 Kubernetes hoiab soovitud arvu koopiaid töös, aga ei tea iseenesest, et koopiad peaksid olema eri masinates. Katses pani Kubernetes tootmise mõlemad `app01` koopiad samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes koopiad mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
 
@@ -176,7 +199,9 @@ Rikkekindlus koosneb neljast osast:
 - **Koopiad eri masinates.** `topologySpreadConstraints` jagab koopiad masinate vahel.
 - **Kiire ümberpaigutamine.** `tolerationSeconds: 30` tõstab koopiad rikkis masinast 30 sekundiga mujale.
 - **Valmiduse kontroll** (readiness). Koopia saab liiklust alles siis, kui `/health` vastab. Koormusjaotur küsib sama aadressi ja ei saada päringuid masinale, mis ei vasta.
-- **Elusoleku kontroll** (liveness) kontrollib ainult seda, kas protsess elab. Katses oli liveness esialgu seotud `/health`-iga, mis kontrollib ka RabbitMQ-d. Kui RabbitMQ kadus, taaskäivitas Kubernetes rakendust uuesti ja uuesti, kuigi rakendus ise töötas. Üks puuduv sõltuvus viis maha kogu rakenduse.
+- **Elusoleku kontroll** (liveness) kontrollib ainult seda, kas protsess elab.
+
+Valmiduse ja elusoleku kontrolli segamini ajamine on ohtlik. Katses oli liveness esialgu seotud `/health`-iga, mis kontrollib ka RabbitMQ-d. Kui RabbitMQ kadus, taaskäivitas Kubernetes rakendust uuesti ja uuesti, kuigi rakendus ise töötas. Automaatika tegi täpselt seda, mida kästi, ja üks puuduv sõltuvus viis maha kogu rakenduse.
 
 ```yaml title="k06-aws/moodulid/klaster/labseis.yaml.tftpl"
 topologySpreadConstraints:
@@ -186,7 +211,7 @@ topologySpreadConstraints:
     labelSelector: {matchLabels: {app: app01}}
 ```
 
-Parandatud koodiga kustutati katses masin, kus oli üks `app01` koopia. Tootmine vastas 30 kontrollist 27 korda. Tootmine ei vastanud umbes 45 sekundit, kuni koormusjaotur lõpetas rikkis masinale päringute saatmise.
+Parandatud koodiga kustutati katses masin, kus oli üks `app01` koopia. Tootmist kontrolliti iga 10 sekundi järel ja see vastas 30 kontrollist 27 korda. Kolm kontrolli ebaõnnestusid, kuni koormusjaotur lõpetas rikkis masinale päringute saatmise.
 
 ??? question "Leia viga: näide internetist"
 
@@ -208,10 +233,11 @@ Pilves jääb alles kõik, mida keegi ei kustutanud, ja see maksab iga tunni ees
 
     | Ressurss | Hind | Märkus |
     |---|---:|---|
-    | t3.small masin | ~2,2 senti | klastris neli tükki |
+    | t3.small masin | ~2,2 senti | klastris on neli |
     | avalik IPv4-aadress | 0,5 senti | iga masin eraldi |
     | koormusjaotur | ~2,5 senti | lisaks liikluse tasu |
     | NAT gateway | ~4,6 senti | kõige sagedasem üllatus arvel, täna seda pole |
+    | **klaster kokku** | **~13 senti** | neli masinat, neli IPv4-aadressi, koormusjaotur |
 
     Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
 
@@ -232,13 +258,17 @@ default_tags {
 }
 ```
 
-??? question "Leia viga: näide internetist"
+??? question "Leia viga: olukord"
 
-    [Üks ECS-i õpetus](https://faun.pub/deploying-a-docker-image-to-an-ecs-cluster-using-terraform-8aa86e91eeaa) loob kaks alamvõrku nii: mõlemal on `availability_zone = "us-east-1a"`. Image on `centos:latest` ja ressurssidel on ainult nimesildid. Mida märkad?
+    Testi ajal lõi töökaaslane konsoolis käsitsi NAT gateway, et privaatvõrgu masinad pääseksid internetti. Pärast tööd käivitas ta `terragrunt run --all destroy` ja see lõppes veata. Mis jäi alles ja kuidas see välja tuleb?
 
     ??? success "Vastus"
 
-        Kaks alamvõrku samas tsoonis ei kaitse andmekeskuse rikke eest: kahe alamvõrgu mõte on kaks tsooni. `latest` muutub ajas ja CentOS Linuxi tugi on lõppenud. Ilma omaniku ja projekti sildita on hiljem raske öelda, kelle ressurss see on ja kas seda võib kustutada.
+        Alles jäid NAT gateway ja selle avalik IP-aadress. OpenTofu kustutab ainult seda, mis on state'is, ja käsitsi loodut seal ei ole. NAT gateway maksab umbes 4,6 senti tunnis ehk ligi 33 eurot kuus. Selle leiab koristusskript, sest see vaatab kogu kontot, ja ressursil puudub silt `ManagedBy`.
+
+1.12.2026 tehtud katses lõppes koristusskript reaga `tasulisi jääke pole`. Alles jäi ainult state'i bucket, mille skript märkis teabena, sest selles on järgmise korra state.
+
+**Kompromiss:** kustutatud klaster tuleb järgmisel korral uuesti luua. Katses kulus selleks 2 minutit 37 sekundit, nii et klastrit ei ole mõtet tundide vahel alles hoida.
 
 **Praktikumis:** osa 10, nõue 8. `run --all destroy` ja koristusskripti tulemus logisse.
 
