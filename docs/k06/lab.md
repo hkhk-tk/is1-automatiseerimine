@@ -25,7 +25,7 @@ Praktikum koosneb kümnest osast. Osades 1 kuni 3 näed, kus asjad AWS-is on ja 
 
 **Piirangud:** AWS-i Free plani konto lubab ainult osa masinatüüpe ja kursusel kasutad regiooni `eu-north-1` (Stockholm). Labori seisu image'id on valmis registris `ghcr.io/hkhk-tk/labori-seis-*`. Need on ehitatud 3. kohtumise Dockerfile'idest ([hkhk-tk/labori-seis-images](https://github.com/hkhk-tk/labori-seis-images)).
 
-**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis ehk umbes 3,2 eurot ööpäevas. Osa 4 üksik masin on odavam, umbes 2 senti tunnis. Osa 10 kustutab kõik ([hinnad tabelis 6.2](#osa-10-koristus-ja-esitamine)).
+**Kulu:** klaster koos koormusjaoturiga kasutab Free plani krediiti umbes 13 senti tunnis ehk umbes 3,2 eurot ööpäevas. Osa 4 üksik masin on odavam, umbes 2 senti tunnis. Osa 10 kustutab kõik ([hinnad tabelis 6.3](#osa-10-koristus-ja-esitamine)).
 
 ??? abstract "Õpiväljundid"
 
@@ -95,6 +95,31 @@ Ava otsingust **EC2**. Avaneb EC2 ülevaade (**Dashboard**), kus on loetletud se
 Masinate loendis on iga masina kohta rida. Tähtsamad veerud on **Name** (silt `Name`), **Instance ID** (`i-` algusega tunnus, mida käsud kasutavad), **Instance state** (`running`, `stopped`, `terminated`), **Instance type** (masina suurus) ja **Public IPv4 address**.
 
 Vali vasakult menüüst ka **Security Groups**. Loendis on juba üks tulemüür nimega `default`. Selle lõi AWS konto loomisel koos vaikimisi võrguga (**default VPC**), et esimese masina saaks luua ilma võrku seadistamata. Tänases praktikumis kasutad seda vaikimisi võrku.
+
+Konsoolis tehakse masin nupuga **Launch instance**. Täna sa seda nuppu ei kasuta, sest osas 3 teed masina käskudega ja osas 4 koodiga. Nupu taga olev vorm näitab aga hästi, millest masin koosneb, ja samad väljad tulevad hiljem koodis vastu ([Launch instance vorm](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-launch-instance-wizard.html)).
+
+??? note "Tabel 6.1. Launch instance vormi väljad ja kus need tänases koodis on"
+
+    | Vormi väli | Mida see määrab | Osa 4 koodis |
+    |---|---|---|
+    | Name and tags | masina nimi ja sildid | `tags`, `default_tags` |
+    | Application and OS Images (AMI) | operatsioonisüsteemi mall | `ami` |
+    | Instance type | protsessor ja mälu | `instance_type` |
+    | Key pair | SSH-võti sisselogimiseks | `aws_key_pair` |
+    | Network settings | võrk ja tulemüür (security group) | `aws_security_group`, reeglid |
+    | Configure storage | ketta suurus ja tüüp | vaikimisi ketas |
+    | Advanced details → User data | skript esimesel käivitusel | `user_data` |
+
+Masinal on **olek**, mida näed veerus **Instance state** ([masina elutsükkel](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html)):
+
+- `pending`: masin käivitub;
+- `running`: masin töötab ja maksab;
+- `stopped`: masin on peatatud, masin ei maksa, aga ketas maksab edasi;
+- `terminated`: masin on kustutatud ja jääb loendisse veel umbes tunniks.
+
+??? info "Lisalugemine: EC2 samm-sammult"
+
+    [AWS EC2 The Complete Guide](https://kerno.io/blog/aws-ec2-complete-guide/) näitab animatsioonidega, kuidas konsoolis masin luua ja kustutada, ning selgitab masinatüüpe ja hinnamudeleid. Juhend on 2023. aastast: Free tier'i masinatüüp `t2.micro` ei kehti enam, Free planil kasuta `t3.micro` või `t3.small`.
 
 ??? success "Oodatav tulemus"
 
@@ -668,7 +693,7 @@ Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` 
 
 Kaustas `moodulid/klaster` on neli faili, mida ei pea muutma:
 
-??? note "Tabel 6.1. Valmis failid"
+??? note "Tabel 6.2. Valmis failid"
 
     | Fail | Mida teeb |
     |---|---|
@@ -1315,7 +1340,7 @@ Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Pr
   <figcaption>Joonis 6.11. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
-??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
+??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
 
     | Ressurss | Hind | Märkus |
     |---|---:|---|
