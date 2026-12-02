@@ -93,6 +93,8 @@ Ettevõttes on sama rakendus mitmes keskkonnas: staging muudatuste proovimiseks 
 
 Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inimesed ja tööriistad ([dev/prod parity](https://12factor.net/dev-prod-parity)). Ajavahe tekib, kui muudatus jõuab tootmisse nädalaid hiljem. Inimeste vahe tekib, kui arendaja kirjutab ja keegi teine paigaldab. Tööriistade vahe tekib, kui staging töötab teistsuguse andmebaasi või operatsioonisüsteemiga. CI/CD vähendab kahte esimest, ühine taristu kood kolmandat.
 
+Arendus ja staging on meeskonna enda proovimiseks. Teised meeskonnad ja kasutajad kasutavad ainult tootmist, sest ainult see on stabiilne. Kui kaks meeskonda testivad teineteise arenduskeskkonna vastu, muutuvad korraga kaks asja ja vea põhjust ei leia keegi ([cyberkravmaga, keskkondade väärarusaam](https://cyberkravmaga.medium.com/the-prod-stag-dev-environments-misconception-e704fc0b6169)). Ettevõttes on keskkonnad sageli eraldi pilvekontodel, et arenduse viga ei ulatuks tootmiseni.
+
 4\. kohtumisel tegi üks plokk viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
 
 Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
@@ -233,7 +235,7 @@ Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal taristut muut
 ### Konveier on kood
 
 GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et konveieri muudatus läbib sama ülevaatuse nagu iga teine kood. 
-Konveier peab vea korral peatuma. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
+Konveier peab vea korral peatuma. Konveier ise on samuti tootmissüsteem: kui CI-server või register on maas, ei jõua tootmisse ükski muudatus ega parandus. Seepärast hoitakse konveieri tööriistu sama hoolikalt kui rakendust, mida need paigaldavad. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
 
 ### Konveieri turvalisus
 
