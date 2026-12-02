@@ -23,35 +23,96 @@ Loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see töötak
     - selgitada, miks kaks koopiat ei taga rikkekindlust ja mis seda tagab;
     - selgitada, miks koristus on automaatika osa.
 
-## 1. Taristu seis ühes kohas
+## 1. State: kus on kirjas, mis pilves olemas on
 
-**Mõiste.** Käsuline automaatika ütleb süsteemile, mida teha: loo masin, ava port. Deklaratiivne automaatika ütleb, mis peab olema, ja süsteem arvutab sammud ise. Selleks peab süsteem teadma, mis on praegu olemas. See teadmine on **state**: kirjutatud ülevaade ressurssidest, mille tööriist lõi.
+### Mis see on
 
-Kui tegelik taristu erineb state'ist, on tegemist **triiviga** (drift). Triivi tekitab näiteks käsitsi tehtud muudatus konsoolis. Deklaratiivne tööriist leiab triivi ja viib süsteemi tagasi soovitud olekusse, aga ainult siis, kui state on õige ja kättesaadav.
+OpenTofu kood ütleb, mis peab olemas olema. Enne muutmist peab OpenTofu teadma, mis on juba loodud.
 
-**Probleem.** 4. kohtumisel oli state ühe inimese kaustas ja sellest piisas. Kui sama koodiga töötab kaks inimest, on kummalgi oma state ja kumbki peab seda õigeks. Siis võib `apply` luua ressursid kaks korda või kustutada teise inimese tehtu. Kui arvuti kaob, kaob ka teadmine, mis pilves olemas on.
+Selle teadmise hoiab **state**. See on fail, kuhu OpenTofu kirjutab iga ressursi, mille ta lõi.
 
-**Lahendus.** Ettevõttes on state ühes kohas, näiteks S3, Google Cloud Storage'i või Azure Blob Storage'i bucketis, mis on krüpteeritud ja versioonidega, nii et vigase state'i saab taastada. **Lukk** tähendab, et `apply` ajal ei saa keegi teine state'i muuta. S3 puhul on lukk alates OpenTofu versioonist 1.10 S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
+`plan` võrdleb koodi ja state'i. Vahe põhjal otsustab OpenTofu, mida luua, muuta või kustutada.
+
+### Mis oli enne
+
+4\. kohtumisel oli state sinu kaustas failis `terraform.tfstate`. Üksi töötades sellest piisab.
+
+Kui sama koodiga töötab kaks inimest, on kummalgi oma state. Kumbki arvab, et tema oma on õige.
+
+Siis võib `apply` luua samad ressursid teist korda. Või kustutada midagi, mille tegi teine inimene.
+
+Kui arvuti kaob, kaob ka state. Siis ei tea keegi, mis pilves olemas on.
 
 <figure markdown="span">
-  ![Jadajoonis viie veeruga: apply, teine apply, lukufail .tflock, terraform.tfstate ja AWS. Apply loob lukufaili, loeb state'i, muudab ressursse, kirjutab state'i uue versiooni ja kustutab lukufaili. Teine apply saab samal ajal vea Error acquiring the state lock](assets/k06_l_state.png)
-  <figcaption>Joonis 6.1. Apply sammud, kui state ja lukk on S3-s (Talvik, 2026).</figcaption>
+  ![Vasakul inimesed A ja B, kummalgi oma state, mõlemad muudavad sama pilve. Paremal üks state S3 bucketis koos lukuga: A muudab, B ootab](assets/k06_l_state_yks.png)
+  <figcaption>Joonis 6.1. Kaks state'i ja üks state S3-s (Talvik, 2026).</figcaption>
 </figure>
 
-**Tööriistad.** Taristukoodi tööriistu on mitu ja need lahendavad state'i erinevalt. Peamised neist:
+### Mis on praegu
 
-??? note "Tabel 6.1. Taristukoodi tööriistad ja state'i asukoht."
+Ettevõttes on state ühes kohas, näiteks AWS-i S3 bucketis. Bucket on krüpteeritud ja hoiab iga state'i versiooni eraldi.
 
-    | Tööriist | Kuidas kirjeldatakse | Kus on state |
-    |---|---|---|
-    | OpenTofu ja Terraform | HCL, deklaratiivne keel | fail kaugsalves (S3, GCS, Azure Blob) |
-    | Pulumi | üldotstarbeline keel (TypeScript, Python, Go) | Pulumi teenus või kaugsalv |
-    | Crossplane | Kubernetese ressursid | Kubernetese klaster ise, pidev sünkroonimine |
-    | CloudFormation, Bicep | ühe pilve oma formaat | pilveteenus ise |
+Kui state läheb katki, saab eelmise versiooni tagasi võtta.
 
-OpenTofu tekkis siis, kui HashiCorp muutis Terraformi litsentsi ja kogukond tegi viimasest avatud versioonist hargi. Keel ja töökäik on ühtsed, nii et kood on valdavalt ühilduv. Ülejäänud tööriistad teevad tööd teisiti: CloudFormation ja Bicep töötavad ainult ühes pilves, Pulumi lubab programmeerimiskeelt, Crossplane hoiab taristut Kubernetese ressurssidena. Taristu loomine on eraldi töö rakenduse ehitusest ja tarnest, millest räägib osa 3.
+**Lukk** tähendab, et `apply` ajal ei saa keegi teine state'i muuta. Teine inimene saab vea ja ootab.
 
-**Terragrunt** on kest OpenTofu ümber ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Enne seda kopeeriti sama backend-plokk igasse kausta ja iga koopia oli võimalus eksida. Praegu on seade ühes failis `root.hcl` ja moodulid, mis ei tea, kus neid kasutatakse, on eraldi `live` kaustast, mis ütleb, millise keskkonnaga on tegemist. Nii saab mitu keskkonda, näiteks arendus ja tootmine, kasutada sama koodi erinevate väärtustega.
+Alates OpenTofu 1.10-st on lukk S3-s endas, eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
+
+<figure markdown="span">
+  ![Viis veergu: apply, teine apply, lukufail, state ja AWS. Apply loob lukufaili, loeb state'i, muudab ressursse, kirjutab uue state'i ja kustutab lukufaili. Teine apply saab vea, sest lukk on võetud](assets/k06_l_state.png)
+  <figcaption>Joonis 6.2. Mis juhtub `apply` ajal (Talvik, 2026).</figcaption>
+</figure>
+
+??? info "Kus hoiavad state'i teised tööriistad"
+
+    | Tööriist | Kus on state |
+    |---|---|
+    | OpenTofu ja Terraform | fail bucketis: S3, Google Cloud Storage, Azure Blob |
+    | Pulumi | Pulumi teenuses või bucketis |
+    | CloudFormation, Bicep | pilveteenus hoiab ise |
+    | Crossplane | Kubernetese klastris |
+
+    OpenTofu tekkis 2023. aastal, kui HashiCorp muutis Terraformi litsentsi. Kood on Terraformiga valdavalt ühilduv.
+
+### Ülekandmise oht
+
+State viiakse kaustast S3-sse üle. Sel hetkel on uus state tühi.
+
+Tühja state'i järgi ei ole pilves midagi olemas. 1.12.2026 katses näitas `plan` siin `Plan: 6 to add`: masin, turvagrupp, kolm reeglit ja võti.
+
+`apply` oleks loonud kõik teist korda. Vanad ressursid oleksid jäänud ilma omanikuta maksma.
+
+Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
+
+??? question "Kontrolli ennast"
+
+    Inimene A teeb `apply`. Samal ajal käivitab inimene B `apply` sama koodiga. Mis juhtub, kui state on S3-s lukuga?
+
+    A. Mõlemad muudatused tehakse ja viimane jääb kehtima.  
+    B. B saab vea ja ootab, kuni lukk vabaneb.  
+    C. OpenTofu liidab mõlemad muudatused kokku.
+
+    ??? success "Vastus"
+
+        B. Lukk lubab state'i korraga muuta ühel. Teine saab vea `Error acquiring the state lock`.
+
+**Praktikumis:** osa 5, nõuded 1 ja 2.
+
+## 2. Terragrunt: üks seadistus, mitu keskkonda
+
+### Mis see on
+
+**Terragrunt** on tööriist OpenTofu ümber ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Terragrunt käivitab OpenTofut õigete seadetega.
+
+### Mis oli enne
+
+Ilma Terragruntita on igas kaustas oma `backend`-plokk. Bucketi nimi ja võti kopeeritakse käsitsi.
+
+Kui uues kaustas jääb `key` muutmata, kirjutavad kaks keskkonda sama state'i üle.
+
+### Mis on praegu
+
+State'i seaded on ühes failis `root.hcl`. Kõik kaustad kasutavad seda.
 
 ```hcl title="k06-aws/root.hcl"
 remote_state {
@@ -66,7 +127,11 @@ remote_state {
 }
 ```
 
-`key` arvutatakse kausta nimest, nii et iga keskkond saab oma state'i. Keskkonna fail ütleb ainult, millist moodulit ja milliseid väärtusi kasutada:
+`key` arvutatakse kausta nimest. Nii saab iga keskkond oma state'i.
+
+Kood on **moodulites**. Moodul ei tea, millises keskkonnas teda kasutatakse.
+
+Kaust `live` ütleb, millist moodulit ja milliseid väärtusi keskkond kasutab:
 
 ```hcl title="k06-aws/live/klaster/terragrunt.hcl"
 include "root" { path = find_in_parent_folders("root.hcl") }
@@ -75,38 +140,27 @@ inputs = { omanik = "<sinu-nimi>", image_tag = "k6" }
 ```
 
 <figure markdown="span">
-  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Need kasutavad mooduleid moodulid/alus ja moodulid/klaster. run --all apply teeb kõigepealt aluse, siis klastri](assets/k06_l_terragrunt.png)
-  <figcaption>Joonis 6.2. Ühine fail, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
+  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Need kasutavad mooduleid moodulid/alus ja moodulid/klaster](assets/k06_l_terragrunt.png)
+  <figcaption>Joonis 6.3. Ühine fail, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
 </figure>
 
-**Näide praktikumist.** Osa 4 masin ja selle state viiakse üle S3 backendile. Ülekandmisel on üks ohtlik hetk: uus state on tühi. 1.12.2026 tehtud katses näitas `plan` sel hetkel `Plan: 6 to add`: üks masin, turvagrupp, kolm reeglit ja võti, sest tühja state'i järgi ei ole midagi olemas. `apply` oleks loonud kõik teist korda ja vanad ressursid oleksid jäänud ilma omanikuta maksma. Pärast vana state'i üleslaadimist ütles `plan` `No changes`.
+Uus keskkond, näiteks tootmine, on üks uus kaust `live` all. Kood jääb samaks.
 
-??? question "Leia viga: näide internetist"
+??? question "Kontrolli ennast"
 
-    [Üks EKS-i õpetus](https://mahira-technology.medium.com/orchestrating-the-cloud-a-comprehensive-guide-to-creating-an-aws-eks-cluster-with-terraform-b54b44c6b4f3) hoiab state'i nii:
+    Lisad kausta `live/klaster-prod`. Kuhu läheb selle state?
 
-    ```hcl
-    backend "s3" {
-      bucket         = "Your S3 Bucket Name"
-      key            = "eks_cluster/terraform.tfstate"
-      region         = "us-east-1"
-      dynamodb_table = "Your DYNAMO-DB Table Name"
-    }
-    ```
-
-    Sama õpetuse klastris on rida `role_arn = aws_iam_role.iam-role-eks-cluster.arn`, aga roll on koodis defineeritud nimega `eks-cluster-role`. Mida märkad state'i seadetes ja mida viites?
+    A. Samasse faili, kus on `live/klaster` state.  
+    B. Eraldi faili `klaster-prod/terraform.tfstate` samas bucketis.  
+    C. Kohalikku kausta, sest `root.hcl` seda ei näe.
 
     ??? success "Vastus"
 
-        State'i seadetes on lukk eraldi DynamoDB tabelis, mille peab enne ise looma. Uuemates versioonides saab luku panna S3 sisse (`use_lockfile = true`) ja lisatabelit pole vaja. Bucketi nimi on koodi kirjutatud, Terragrunti `root.hcl` arvutab selle konto numbrist. Viites on teine viga: ressurss `iam-role-eks-cluster` koodis puudub, `tofu validate` annab vea ja kood ei ole kunagi töötanud.
+        B. `key` arvutatakse kausta nimest, nii et iga kaust saab oma state'i.
 
-**Kompromiss.** State on nüüd kriitiline. Kes sellele ja kontole ligi pääseb, saab muuta kõike. Kes siis üldse ligi pääseb?
+**Praktikumis:** osa 5.
 
-**Küsimus saalile.** Kus on teie töökohal state ja kes saab selle lukustada?
-
-**Praktikumis.** Osa 5, nõuded 1 ja 2.
-
-## 2. Ligipääs ilma võtmeta
+## 3. Ligipääs ilma võtmeta
 
 **Mõiste.** Automaatika, mis muudab taristut, on kasutaja nagu iga teinegi ja vajab identiteeti. Põhiküsimus on, kuidas see identiteet tõestab end ilma, et keegi peaks saladust hoidma. **Püsiv võti** on kaks pikka sõna, mis kehtivad, kuni keegi need kustutab. **Ajutised volitused** kehtivad mõne tunni ja aeguvad ise. **Vähimate õiguste põhimõte** ütleb, et igal kasutajal ja programmil on ainult need õigused, mida ta tööks vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
 
@@ -116,7 +170,7 @@ inputs = { omanik = "<sinu-nimi>", image_tag = "k6" }
 
 <figure markdown="span">
   ![Vasakul GitHub: push käivitab runneris töö, mis saab tõendi oma repositooriumi ja haru kohta. Paremal AWS-i konto: STS kontrollib OIDC provideri kaudu tõendi allkirja ja rolli k06-ci tingimust ning annab tunniks ajutised volitused. Nendega loeb tofu plan ressursse](assets/k06_l_oidc.png)
-  <figcaption>Joonis 6.3. Kuidas konveier saab AWS-is ajutised volitused ilma võtmeta (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.4. Kuidas konveier saab AWS-is ajutised volitused ilma võtmeta (Talvik, 2026).</figcaption>
 </figure>
 
 **Tööriistad.** Püsivaid saladusi ei saa alati vältida, näiteks andmebaasi parool või kolmanda osapoole API võti. Neid hoitakse saladuste haldurites, nagu HashiCorp Vault või pilve oma teenus, mitte koodis. Halduseks asendab Session Manager SSH-võtmed: terminal avatakse rolli õigustega, avatud porti ei ole ja iga sessioon jääb logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)).
@@ -153,7 +207,7 @@ Roll, mis teeb `apply`-d, kitsendatakse haruni `main`: `repo:<org>/<repo>:ref:re
 
 **Praktikumis.** Osad 2 ja 7, nõuded 5 ja 6.
 
-## 3. Iga muudatus kontrollitakse
+## 4. Iga muudatus kontrollitakse
 
 **Mõiste.** **CI** (continuous integration, pidev integreerimine) tähendab, et iga push käivitab kohe kontrolli: vorming, süntaks, testid, image'i ehitus. **CD** (continuous delivery, pidev tarne) tähendab, et kontrollitud muudatus viiakse ise testkeskkonda ja inimese kinnitusel tootmisse.
 
@@ -163,7 +217,7 @@ Roll, mis teeb `apply`-d, kitsendatakse haruni `main`: `repo:<org>/<repo>:ref:re
 
 <figure markdown="span">
   ![Push, test, ehitus ja skänn on CI ehk K6 GitHub Actions. Staging ja tootmine nupuvajutusega on CD ehk K7 GitLab CI. Viga peatub esimeses punases sammus](assets/k06_l_cicd.png)
-  <figcaption>Joonis 6.4. CI kontrollib, CD viib serverisse (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.5. CI kontrollib, CD viib serverisse (Talvik, 2026).</figcaption>
 </figure>
 
 **Tööriistad.** GitHub Actions ja GitLab CI/CD sobivad loomulikult oma platvormiga, Jenkins annab rohkem kontrolli oma serveri üle. GitHub Actions avati kõigile 2019. aastal. Kursusel kasutatakse seda juba: kui teha tag `k05`, käivitab GitHub Actions testid ja Classroom 50 arvutab nende põhjal tulemuse.
@@ -216,7 +270,7 @@ jobs:
 
 **Praktikumis.** Osa 9, nõue 7.
 
-## 4. Masin kaob
+## 5. Masin kaob
 
 **Mõiste.** **Tõrkevaldkond** on osa süsteemist, mis läheb korraga rikki: masin, andmekeskuse tsoon, regioon. **Rikkekindlus** tähendab, et üks tõrkevaldkond võib kaduda ja teenus jääb tööle. Koopiate arv ei taga seda: kaks koopiat samas tõrkevaldkonnas kaovad koos.
 
@@ -224,7 +278,7 @@ jobs:
 
 <figure markdown="span">
   ![Vasakul kolm masinat, mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob](assets/k06_l_rike.png)
-  <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.6. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
 </figure>
 
 **Lahendus.** Rikkekindlus koosneb kolmest osast:
@@ -261,7 +315,7 @@ topologySpreadConstraints:
 
 **Praktikumis.** Osa 8, nõue 4.
 
-## 5. Mis alles jääb
+## 6. Mis alles jääb
 
 **Mõiste.** Pilves tasutakse iga tunni eest, mil ressurss on olemas, ka siis, kui seda ei kasutata. **Koristus** tähendab, et iga ressursi elutsükkel lõpeb ettenähtud kustutamisega ja selleks on omanik teada.
 
