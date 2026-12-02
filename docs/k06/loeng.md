@@ -27,27 +27,9 @@ tags:
 
 4\. kohtumisel nägid, et OpenTofu ei klõpsa veebiliideses, vaid kasutab API-t. **Provider** on OpenTofu osa, mis tunneb ühe süsteemi API-t. Proxmoxi provider teab, kuidas kloonida malli. AWS-i provider teab, kuidas luua EC2 masin.
 
-Töövoog jääb samaks: `init`, `plan`, `apply`, `destroy`. Samaks jäävad keel, muutujad ja state. Muutub see, millest masin koosneb.
+Töövoog jääb samaks: kood, plaan, muudatus, kustutamine. Samaks jäävad keel, muutujad ja state. Muutub see, millest masin koosneb.
 
-=== "Proxmox, 4. kohtumine"
-
-    ```hcl
-    resource "proxmox_virtual_environment_vm" "web" {
-      clone  { vm_id = 1116 }
-      memory { dedicated = 2048 }
-    }
-    ```
-
-=== "AWS, täna"
-
-    ```hcl
-    resource "aws_instance" "web" {
-      ami           = data.aws_ssm_parameter.ubuntu.value
-      instance_type = "t3.small"
-    }
-    ```
-
-Proxmoxis on mall kindla numbriga. AWS-is on mall **AMI** (Amazon Machine Image) ja selle ID on igas regioonis ja pärast igat uuendust erinev, seepärast loeb kood selle AWS-ist. Mälu ja protsessori asemel valitakse **masina tüüp**, mis määrab mõlemad korraga.
+Proxmoxis on mall kindla numbriga. AWS-is on mall **AMI** (Amazon Machine Image) ja selle ID on igas regioonis ja pärast igat uuendust erinev, seepärast küsib kood selle AWS-ist. Mälu ja protsessori asemel valitakse **masina tüüp**, mis määrab mõlemad korraga.
 
 Pilves lisandub kaks asja, mida Proxmoxis ei olnud. Igal ressursil on tunnihind. Masinal võib olla oma roll, millega see pääseb teistele teenustele ligi.
 
@@ -57,7 +39,7 @@ Pilves lisandub kaks asja, mida Proxmoxis ei olnud. Igal ressursil on tunnihind.
     |---|---|---|
     | mall | malli number | AMI, loetakse AWS-ist |
     | protsessor ja mälu | eraldi väärtused | masina tüüp |
-    | esimese käivituse seadistus | cloud-init draiv | `user_data` |
+    | esimese käivituse seadistus | cloud-init | käivitusskript |
     | võrk ja tulemüür | sild, Proxmoxi tulemüür | VPC, alamvõrk, turvagrupp |
     | kelle õigustega OpenTofu töötab | API token | ajutised volitused |
     | masina õigused teistele teenustele | puuduvad | IAM-roll |
@@ -68,7 +50,7 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
 
     Proxmoxi koodis oli mälu eraldi väärtus. Mis vastab sellele AWS-is?
 
-    A. `user_data`  
+    A. käivitusskript  
     B. masina tüüp  
     C. AMI
 
@@ -95,7 +77,7 @@ State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S
 
 ??? question "Kontrolli ennast"
 
-    State on ühises hoidlas lukuga. Inimene A teeb `apply`. Samal ajal käivitab inimene B `apply` sama koodiga. Mis juhtub?
+    State on ühises hoidlas lukuga. Inimene A muudab taristut. Samal ajal proovib inimene B sama koodiga muuta. Mis juhtub?
 
     A. Mõlemad muudatused tehakse ja viimane jääb kehtima.  
     B. B saab vea ja ootab, kuni lukk vabaneb.  
@@ -111,7 +93,7 @@ Ettevõttes on sama rakendus mitmes keskkonnas: staging muudatuste proovimiseks 
 
 Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inimesed ja tööriistad ([dev/prod parity](https://12factor.net/dev-prod-parity)). Ajavahe tekib, kui muudatus jõuab tootmisse nädalaid hiljem. Inimeste vahe tekib, kui arendaja kirjutab ja keegi teine paigaldab. Tööriistade vahe tekib, kui staging töötab teistsuguse andmebaasi või operatsioonisüsteemiga. CI/CD vähendab kahte esimest, ühine taristu kood kolmandat.
 
-4\. kohtumisel tegi `for_each` ühest plokist viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
+4\. kohtumisel tegi üks plokk viis masinat. Sama põhimõte kehtib keskkondade kohta: kood on ühes kohas **moodulina** ja iga keskkond annab sellele oma väärtused. Igal keskkonnal on oma state, et ühe keskkonna muudatus ei puudutaks teist.
 
 Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
 
@@ -122,7 +104,7 @@ Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Ku
 
 ??? question "Kontrolli ennast"
 
-    Lisad uue keskkonna `klaster-prod`. Mida pead muutma moodulis?
+    Lisad uue keskkonna. Mida pead muutma moodulis?
 
     A. Moodul kopeeritakse ja kohandatakse uue keskkonna jaoks.  
     B. Moodulit ei muudeta, uus keskkond annab ainult oma väärtused.  
@@ -142,7 +124,7 @@ Teine põhimõte on **vähimad õigused**: igaüks saab ainult need õigused, mi
 
 AWS-is saavad ajutised volitused kolm osapoolt:
 
-- **inimene** logib sisse brauseri kaudu käsuga `aws login`;
+- **inimene** logib sisse brauseri kaudu;
 - **masin** saab need IAM-rollist, mis on masina küljes;
 - **konveier** saab need OIDC kaudu: GitHub tõendab, millisest repositooriumist ja harust töö tuleb.
 
@@ -195,8 +177,8 @@ CI eeldab lühikesi harusid. **Trunk-based development** tähendab, et haru teha
 Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. GitHubis hoiab seda **haru kaitse** (branch protection): liitmine on keelatud, kuni konveier on roheline ja keegi on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). Nii ei sõltu roheline `main` sellest, kas keegi märkas punast tulemust.
 
 <figure markdown="span">
-  ![Haru tehakse main'ist. Push käivitab konveieri, CI on punane, parandus ja uus push, CI on roheline, ülevaatus, liitmine main'i, CI main'is ja artefakt. Seejärel CD viib sama artefakti staging'usse ja tootmisse](assets/k06_t_voog.png)
-  <figcaption>Joonis 6.5. Muudatuse tee harust tootmisse (Talvik, 2026, ByteByteGo joonise <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">CI/CD workflow</a> põhjal).</figcaption>
+  ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI roheline, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
+  <figcaption>Joonis 6.5. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
 ### Pidev tarnimine ja paigaldus
@@ -242,34 +224,22 @@ Taristu koodil on oma kiire kontroll. Vorming ja süntaks võtavad sekundeid. **
 
 ### Taristu kood konveieris
 
-Taristu kood läbib sama ahela, aga artefakt on plaan. 4. kohtumisel lugesid plaani enne `apply`-d ise. Meeskonnas teeb konveier igale pull request'ile `plan`-i ja teine inimene vaatab muudatuse ja plaani koos üle. `apply` käib alles pärast liitmist harusse `main` ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
+Taristu kood läbib sama ahela, aga artefakt on plaan. 4. kohtumisel lugesid plaani enne muutmist ise. Meeskonnas teeb konveier igale pull request'ile plaani ja teine inimene vaatab muudatuse ja plaani koos üle. Muudatus tehakse alles pärast liitmist põhiharusse ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
 
-Sellel järjekorral on turvalisuse põhjus. Konveier, mis teeb `plan`-i, vajab ainult lugemisõigust ja töötab igas harus. Konveier, mis teeb `apply`-d, vajab muutmisõigust ja töötab ainult harus `main`, kuhu jõuab ainult üle vaadatud kood ([Cloud Posse, apply pärast liitmist](https://cloudposse.com/blog/apply-after-merge)). See on osa 4 vähimate õiguste põhimõte konveieri kohta.
+Sellel järjekorral on turvalisuse põhjus. Konveier, mis teeb plaani, vajab ainult lugemisõigust ja töötab igas harus. Konveier, mis muudab taristut, vajab muutmisõigust ja töötab ainult põhiharus, kuhu jõuab ainult üle vaadatud kood ([Cloud Posse, apply pärast liitmist](https://cloudposse.com/blog/apply-after-merge)). See on osa 4 vähimate õiguste põhimõte konveieri kohta.
 
-Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal taristut muuta ja liitmise ajal ei ole plaan enam õige. Seepärast tehakse `apply` ajal plaan uuesti.
+Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal taristut muuta ja liitmise ajal ei ole plaan enam õige. Seepärast tehakse muutmise ajal plaan uuesti.
 
 ### Konveier on kood
 
-GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et konveieri muudatus läbib sama ülevaatuse nagu iga teine kood. Kui oled kirjutanud Ansible'i playbook'i, on ülesehitus tuttav.
-
-??? note "Tabel 6.2. Ansible'i playbook ja GitHub Actionsi töövoog"
-
-    | Ansible | GitHub Actions | Mida tähendab |
-    |---|---|---|
-    | playbook | töövoog `.github/workflows/*.yml` | YAML-fail, mis kirjeldab tööd |
-    | käsk `ansible-playbook` | sündmus `on: push` | mis töö käivitab |
-    | play | töö (`jobs`) | sammude rühm |
-    | `hosts: web` | runner (`runs-on`) | kus töö töötab |
-    | moodul | action (`uses`) | valmis kirjutatud tegevus |
-    | `shell:` | `run:` | suvaline käsk |
-
+GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et konveieri muudatus läbib sama ülevaatuse nagu iga teine kood. 
 Konveier peab vea korral peatuma. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
 
 ### Konveieri turvalisus
 
 Konveieril on volitused registrisse, pilve ja tootmisse. Seepärast on konveier ise ründe sihtmärk. OWASP koostas CI/CD kümme suurimat riski ([OWASP Top 10 CI/CD Security Risks](https://owasp.org/www-project-top-10-ci-cd-security-risks/)).
 
-??? note "Tabel 6.3. OWASP CI/CD kümme riski"
+??? note "Tabel 6.2. OWASP CI/CD kümme riski"
 
     | Kood | Risk |
     |---|---|
@@ -306,13 +276,13 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
 
     1. Pank nõuab, et iga tootmismuudatuse kinnitab inimene. Kas sobib pidev tarnimine või pidev paigaldus?
     2. Konveier ehitab image'i uuesti enne staging'ut ja uuesti enne tootmist. Mis on selle oht?
-    3. Miks tehakse taristu koodis `plan` pull request'is, aga `apply` alles pärast liitmist?
+    3. Miks tehakse taristu koodis plaan pull request'is, aga muudatus alles pärast liitmist?
 
     ??? success "Vastus"
 
         1. Pidev tarnimine: artefakt on valmis, tootmisse viimise otsustab inimene.
         2. Tootmises ei ole sama image, mida testiti. Vahepeal võib muutuda sõltuvus või baasimage.
-        3. `apply` muudab taristut ja vajab laiemaid õigusi. Pärast liitmist on kood üle vaadatud ja muutmisõigus võib olla ainult harul `main`.
+        3. Muutmine vajab laiemaid õigusi. Pärast liitmist on kood üle vaadatud ja muutmisõigus võib olla ainult harul `main`.
 
 ## 6. Masin kaob
 
@@ -345,7 +315,7 @@ Ka kontroll võib teha kahju. 5. kohtumisel oli lause livenessProbe kohta: kui s
 
 ## 7. Mis alles jääb
 
-4\. kohtumisel kustutas `tofu destroy` kõik, mis oli state'is, ning sildid `owner` ja `expires` aitasid leida masinaid, mida keegi ei tunne. Proxmoxis võttis unustatud masin ainult mälu. Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta.
+4\. kohtumisel kustutas OpenTofu kõik, mis oli state'is, ning sildid aitasid leida masinaid, mida keegi ei tunne. Proxmoxis võttis unustatud masin ainult mälu. Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta.
 
 Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Käsitsi loodud ressursse OpenTofu ei tea, sest neid pole state'is. Need leiab ainult kontroll, mis vaatab üle kogu konto.
 
@@ -358,7 +328,7 @@ Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus insen
 
 Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide järgi jaotab AWS ka kulu projektide ja meeskondade vahel ([siltide soovitused](https://docs.aws.amazon.com/whitepapers/latest/tagging-best-practices/tagging-best-practices.html)). AWS-i provider lisab sildid kõigile ressurssidele korraga, nii et ükski ei jää ilma.
 
-??? note "Tabel 6.4. Mis maksab Stockholmis umbes tunnis"
+??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
 
     | Ressurss | Hind | Märkus |
     |---|---:|---|
@@ -372,9 +342,9 @@ Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide 
 
 ??? question "Kontrolli ennast"
 
-    Testi ajal loodi konsoolis käsitsi NAT gateway. Pärast tööd tehti `destroy` ja see lõppes veata. Mis jäi alles?
+    Testi ajal loodi konsoolis käsitsi NAT gateway. Pärast tööd kustutati kõik koodiga ja see lõppes veata. Mis jäi alles?
 
-    A. Mitte midagi, `destroy` kustutab kõik.  
+    A. Mitte midagi, kood kustutab kõik.  
     B. NAT gateway, sest seda pole state'is.  
     C. Ainult state'i hoidla.
 
@@ -388,8 +358,8 @@ Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide 
     |---|---|
     | Proxmoxi provider | AWS-i provider: AMI, masina tüüp, roll |
     | state control node'i kaustas | state ühises hoidlas, lukk, versioonid |
-    | `for_each` ühes kaustas | moodul ja keskkonnad, Terragrunt |
+    | üks kaust | moodul ja keskkonnad |
     | API token keskkonnamuutujas | ajutised volitused, vähimad õigused, OIDC |
     | kontroll käsitsi | CI: iga push kontrollitakse |
     | readinessProbe | koopiad eri masinates, livenessProbe ainult rakendusele |
-    | `destroy`, sildid | koristus kogu kontol, sildid igal ressursil |
+    | kustutamine koodiga | koristus kogu kontol, sildid igal ressursil |
