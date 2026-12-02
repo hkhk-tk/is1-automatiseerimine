@@ -106,7 +106,6 @@ inputs = { omanik = "<sinu-nimi>", image_tag = "k6" }
 
 **Praktikumis.** Osa 5, nõuded 1 ja 2.
 
-
 ## 2. Ligipääs ilma võtmeta
 
 **Mõiste.** Automaatika, mis muudab taristut, on kasutaja nagu iga teinegi ja vajab identiteeti. Põhiküsimus on, kuidas see identiteet tõestab end ilma, et keegi peaks saladust hoidma. **Püsiv võti** on kaks pikka sõna, mis kehtivad, kuni keegi need kustutab. **Ajutised volitused** kehtivad mõne tunni ja aeguvad ise. **Vähimate õiguste põhimõte** ütleb, et igal kasutajal ja programmil on ainult need õigused, mida ta tööks vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
@@ -153,7 +152,6 @@ Roll, mis teeb `apply`-d, kitsendatakse haruni `main`: `repo:<org>/<repo>:ref:re
 **Küsimus saalile.** Mitu püsivat võtit on teie organisatsioonis kasutusel ja kes need viimati uuendas?
 
 **Praktikumis.** Osad 2 ja 7, nõuded 5 ja 6.
-
 
 ## 3. Iga muudatus kontrollitakse
 
@@ -218,7 +216,6 @@ jobs:
 
 **Praktikumis.** Osa 9, nõue 7.
 
-
 ## 4. Masin kaob
 
 **Mõiste.** **Tõrkevaldkond** on osa süsteemist, mis läheb korraga rikki: masin, andmekeskuse tsoon, regioon. **Rikkekindlus** tähendab, et üks tõrkevaldkond võib kaduda ja teenus jääb tööle. Koopiate arv ei taga seda: kaks koopiat samas tõrkevaldkonnas kaovad koos.
@@ -263,7 +260,6 @@ topologySpreadConstraints:
 **Küsimus saalile.** Millal kontrolliti viimati, et teie teenus talub ühe masina kadu?
 
 **Praktikumis.** Osa 8, nõue 4.
-
 
 ## 5. Mis alles jääb
 
