@@ -23,7 +23,7 @@ Tänase loengu küsimus on üks: **mida peab automaatikale ette ütlema, et see 
     - selgitada, miks kaks koopiat ei taga rikkekindlust ja mis seda tagab;
     - selgitada, miks koristus on automaatika osa.
 
-## 1. Kus on tõde
+## 1. Taristu seis ühes kohas
 
 OpenTofu teab, mida ta lõi, sest see on kirjas **state'is**. 4. kohtumisel oli state sinu kaustas. Üksi töötades on see piisav. Kui sama koodiga töötab kaks inimest, on kummalgi oma state. Kumbki usub, et tema oma on õige, ja `apply` võib luua asju topelt või kustutada teise inimese tehtu. Kui arvuti kaob, kaob ka teadmine, mis pilves olemas on.
 
