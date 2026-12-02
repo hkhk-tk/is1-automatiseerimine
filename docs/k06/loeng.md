@@ -140,7 +140,7 @@ inputs = { omanik = "<sinu-nimi>", image_tag = "k6" }
 ```
 
 <figure markdown="span">
-  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Need kasutavad mooduleid moodulid/alus ja moodulid/klaster](assets/k06_l_terragrunt.png)
+  ![root.hcl annab state'i seaded kaustadele live/alus, live/klaster ja live/klaster-prod. Kaustades on väärtused, kood on moodulites moodulid/alus ja moodulid/klaster](assets/k06_l_terragrunt.png)
   <figcaption>Joonis 6.2. Ühine fail, keskkonnad ja moodulid (Talvik, 2026).</figcaption>
 </figure>
 
@@ -173,7 +173,7 @@ AWS-is saavad õigused kolm osapoolt ja ükski neist ei vaja püsivat võtit.
 **Konveier** saab ajutised volitused **OIDC** kaudu. GitHub annab tööle tõendi, kus on kirjas repositoorium ja haru. AWS kontrollib tõendit ja annab tunniks rolli volitused ([GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)).
 
 <figure markdown="span">
-  ![Vasakul GitHub: push käivitab runneris töö, mis saab tõendi oma repositooriumi ja haru kohta. Paremal AWS-i konto: STS kontrollib OIDC provideri kaudu tõendi allkirja ja rolli k06-ci tingimust ning annab tunniks ajutised volitused. Nendega loeb tofu plan ressursse](assets/k06_l_oidc.png)
+  ![GitHub Actionsi töö saadab tõendi AWS STS-ile, STS kontrollib rolli k06-ci tingimust ja annab tunniks ajutised volitused. Repositooriumis ega seadetes ei ole ühtegi võtit](assets/k06_l_oidc.png)
   <figcaption>Joonis 6.3. Kuidas konveier saab AWS-is ajutised volitused ilma võtmeta (Talvik, 2026).</figcaption>
 </figure>
 
@@ -282,7 +282,7 @@ Praktikumis teed osas 9 töövoo ja meelega vigase vormingu, mis läheb punaseks
 Katses pani Kubernetes tootmise mõlemad `app01` pod'id samasse masinasse. Kui see masin kaob, on tootmine maas, kuni Kubernetes pod'id mujale tõstab. Vaikimisi ootab ta umbes 5 minutit.
 
 <figure markdown="span">
-  ![Vasakul kolm masinat, mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja tootmine vastab](assets/k06_l_rike.png)
+  ![Vasakul ilma reeglita: mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja masin 2 vastab](assets/k06_l_rike.png)
   <figcaption>Joonis 6.5. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
 </figure>
 
