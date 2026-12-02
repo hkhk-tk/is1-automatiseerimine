@@ -71,7 +71,7 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
   <figcaption>Joonis 6.1. Kõik loevad sama state'i, korraga muudab üks (Talvik, 2026).</figcaption>
 </figure>
 
-Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda `vm_id` konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest `apply`-d.
+Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda VM-i numbri konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest muudatust.
 
 State'is on saladused, näiteks paroolid ja võtmed, mida ressursid kasutavad. S3 krüpteerib faili hoidlas, aga igaüks, kellel on bucketi lugemisõigus, näeb sisu. Alates versioonist 1.7 oskab OpenTofu state'i ise krüpteerida enne salvestamist ([state'i krüpteerimine](https://opentofu.org/docs/language/state/encryption/)). Siis on kõige tähtsam võti: ilma selleta ei saa state'i enam lugeda ega taastada.
 
