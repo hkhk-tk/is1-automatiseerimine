@@ -77,12 +77,6 @@ Projekt algab tavaliselt ühest kaustast ja kohalikust state'ist. Kui see kasvab
 
 **Kompromiss:** state on nüüd kriitiline. Kes sellele ja kontole ligi pääseb, saab muuta kõike.
 
-???+ tip "Video: Getting started with Terragrunt"
-
-    [![Getting started with Terragrunt, Cloud Advocate](https://i.ytimg.com/vi/VuGmV9qXFKE/hqdefault.jpg){ width="360" }](https://www.youtube.com/watch?v=VuGmV9qXFKE)
-
-    Cloud Advocate, 8 minutit, 2022, inglise keeles. Video on tehtud Terragrunti vanema versiooniga: `run-all` asemel on nüüd `run --all`.
-
 **Praktikumis:** osa 5, nõuded 1 ja 2. Viid osa 4 masina Terragrunti üle, näed tühja state'i hoiatust ja lukku.
 
 ## 2. Ligipääs ilma võtmeta
@@ -121,12 +115,6 @@ Sama mõte kehtib halduse kohta. Klastri masinatel pole SSH-võtit ega avatud po
         Võti on Gitis ja seda näeb igaüks, kellel on repositooriumile ligipääs. Võti kehtib, kuni see kustutatakse, ja sellel on arendaja kõik õigused. Õige on roll ainult vajalike õigustega, mida tohib kasutada ainult see repositoorium OIDC kaudu.
 
 **Kompromiss:** automaatika muudab nüüd taristut ilma inimeseta. Kes kontrollib, et muudatus on õige?
-
-???+ tip "Video: GitHub Actions, OIDC ja AWS"
-
-    [![GitHub Actions, OIDC ja AWS, More than Certified](https://i.ytimg.com/vi/USIVWqXVv_U/hqdefault.jpg){ width="360" }](https://www.youtube.com/watch?v=USIVWqXVv_U)
-
-    More than Certified, 10 minutit, 2024, inglise keeles.
 
 **Praktikumis:** osad 2 ja 7, nõuded 5 ja 6. Logid sisse `aws login`-iga, haldad klastrit SSM-tunneli kaudu ja Headlampis on ainult vaatamisõigus.
 
@@ -169,12 +157,6 @@ jobs:
         Andmebaas paistab internetti ja SSH on kõigile lahti. `latest` võib iga kord tuua teise versiooni ja keegi ei tea, mis töötab. Parool käsureal jääb protsesside loendisse. `|| true` peidab vead: konveier on roheline ka siis, kui midagi kukkus. Konveier peab vea korral peatuma.
 
 **Kompromiss:** kontroll näeb koodi, mitte töötavat süsteemi. Mis saab, kui masin kaob pärast `apply`-d?
-
-???+ tip "Video: GitHub Actionsi põhimõisted ja CI/CD"
-
-    [![GitHub Actionsi põhimõisted ja CI/CD, TechWorld with Nana](https://i.ytimg.com/vi/R8_veQiYBjI/hqdefault.jpg){ width="360" }](https://www.youtube.com/watch?v=R8_veQiYBjI)
-
-    TechWorld with Nana, 32 minutit, 2020, inglise keeles.
 
 **Praktikumis:** osa 9, nõue 7. Teed töövoo, mis kontrollib mooduleid, ja meelega vigase vormingu, mis läheb punaseks.
 
