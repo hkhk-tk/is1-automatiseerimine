@@ -85,8 +85,8 @@ EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 
 **Lukk** lahendab neljanda probleemi: kaks samaaegset muudatust. Enne muutmist võtab OpenTofu luku. Kui keegi teine proovib samal ajal muuta, saab ta vea ja ootab. Alates OpenTofu 1.10-st on lukk S3-s endas ja eraldi andmebaasi pole vaja ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
 
 <figure markdown="span">
-  ![Viis veergu: apply, teine apply, lukufail, state ja AWS. Apply loob lukufaili, loeb state'i, muudab ressursse, kirjutab uue state'i ja kustutab lukufaili. Teine apply saab vea, sest lukk on võetud](assets/k06_l_state.png)
-  <figcaption>Joonis 6.1. Apply sammud, kui state ja lukk on ühises hoidlas (Talvik, 2026).</figcaption>
+  ![Inimene A, inimene B ja konveier kasutavad ühte ühist state'i lukuga. A muudab, teised ootavad. State kirjeldab taristut](assets/k06_t_state.png)
+  <figcaption>Joonis 6.1. Kõik loevad sama state'i, korraga muudab üks (Talvik, 2026).</figcaption>
 </figure>
 
 Hoidla vahetamisel kordub see, mida nägid 4. kohtumisel uues kaustas: uus state on tühi ja plaan tahab kõik uuesti luua. Proxmoxis takistas seda `vm_id` konflikt. AWS-is konflikti ei ole ja teine komplekt ressursse maksab samuti. Seepärast viiakse vana state üle enne esimest `apply`-d.
@@ -116,8 +116,8 @@ Twelve-Factor App nimetab kolm vahet, mis teevad keskkonnad erinevaks: aeg, inim
 Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. Kui ühes koopias jääb state'i asukoht muutmata, kirjutavad kaks keskkonda sama state'i üle. **Terragrunt** hoiab state'i seaded ühes failis ja arvutab iga keskkonna state'i asukoha kausta nimest ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)).
 
 <figure markdown="span">
-  ![Ülal moodul moodulid/klaster. Keskel keskkonnad live/staging ja live/tootmine kasutavad sama moodulit oma väärtustega. All S3 bucketis on kummalgi oma state'i fail. root.hcl ütleb ühe korra, kus on bucket ja lukk](assets/k06_l_terragrunt.png)
-  <figcaption>Joonis 6.2. Üks moodul, kaks keskkonda, kaks state'i (Talvik, 2026).</figcaption>
+  ![Üks kood, millest tehakse kolm keskkonda: arendus ühe masinaga, staging kahega ja tootmine neljaga. Igal keskkonnal on oma state](assets/k06_t_keskkonnad.png)
+  <figcaption>Joonis 6.2. Üks kood, mitu keskkonda, igaühel oma state (Talvik, 2026).</figcaption>
 </figure>
 
 ??? question "Kontrolli ennast"
@@ -147,8 +147,8 @@ AWS-is saavad ajutised volitused kolm osapoolt:
 - **konveier** saab need OIDC kaudu: GitHub tõendab, millisest repositooriumist ja harust töö tuleb.
 
 <figure markdown="span">
-  ![GitHub Actionsi töö saadab tõendi AWS STS-ile, STS kontrollib rolli k06-ci tingimust ja annab tunniks ajutised volitused. Repositooriumis ega seadetes ei ole ühtegi võtit](assets/k06_l_oidc.png)
-  <figcaption>Joonis 6.3. Kuidas konveier saab ajutised volitused ilma võtmeta (Talvik, 2026).</figcaption>
+  ![Püsiv võti kehtib, kuni keegi selle kustutab, annab omaniku kõik õigused ja on lekke korral kasulik igavesti. Ajutine volitus kehtib tunni, lubab ainult selle töö ja aegub ise](assets/k06_t_volitused.png)
+  <figcaption>Joonis 6.3. Püsiv võti ja ajutine volitus (Talvik, 2026).</figcaption>
 </figure>
 
 Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel avab **Session Manager** terminali rolli õigustega ja iga sessioon jääb logisse ([Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html)). Azure'is ja Google Cloudis on samad põhimõtted teiste nimedega.
@@ -170,8 +170,8 @@ Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel
 Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
 
 <figure markdown="span">
-  ![Lõpmatuse märk. CI pool: plaan issue'na, kood Gitis ja GitHubis, ehitus Maveni ja Dockeriga, test tofu validate ja Trivyga. Keskel väljalase registrisse. CD pool: paigaldus Terragrundi ja Argo CD-ga, käitus Kubernetesis ja AWS-is, jälgimine Prometheusega, mis annab järgmise plaani](assets/k06_l_cicd_ring.png)
-  <figcaption>Joonis 6.4. CI ja CD etapid ning kursuse tööriistad nende juures (Talvik, 2026).</figcaption>
+  ![Lõpmatuse märk: CI pool plaan, kood, ehitus ja test; keskel väljalase; CD pool paigaldus, käitus ja jälgimine](assets/k06_t_cicd.png)
+  <figcaption>Joonis 6.4. CI ja CD on üks ring (Talvik, 2026).</figcaption>
 </figure>
 
 ### Pidev integratsioon
@@ -318,8 +318,8 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
 AWS-i Well-Architected raamistik nimetab seda **tõrkepiiriks** (fault isolation boundary): piir, millest väljaspool rike süsteemi ei mõjuta ([töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Soovitus on paigutada töö mitmesse kohta ja automatiseerida taastumine seal, kus ühte kohta ei saa vältida. Masin on väikseim piir. Suuremad on andmekeskus ehk käideldavustsoon ja regioon.
 
 <figure markdown="span">
-  ![Vasakul ilma reeglita: mõlemad app01 masinas 1, masin 1 kaob ja tootmine on maas. Paremal topologySpreadConstraints: app01 masinates 1 ja 2, masin 1 kaob ja masin 2 vastab](assets/k06_l_rike.png)
-  <figcaption>Joonis 6.6. Kaks koopiat aitavad ainult eri masinates (Talvik, 2026).</figcaption>
+  ![Regioonis on kaks tsooni, kummaski kaks masinat. Koopiad on eri tsoonide masinates](assets/k06_t_torkepiir.png)
+  <figcaption>Joonis 6.6. Tõrkepiirid: masin, tsoon, regioon (Talvik, 2026).</figcaption>
 </figure>
 
 Kubernetes ei paiguta koopiaid iseenesest eri masinatesse. Seda tuleb öelda reegliga, mis jagab pod'id masinate vahel. Pilve koormusjaotur kontrollib samuti, kas masin vastab, ega saada päringuid masinale, mis ei vasta.
@@ -343,6 +343,11 @@ Ka kontroll võib teha kahju. 5. kohtumisel oli lause livenessProbe kohta: kui s
 4\. kohtumisel kustutas `tofu destroy` kõik, mis oli state'is, ning sildid `owner` ja `expires` aitasid leida masinaid, mida keegi ei tunne. Proxmoxis võttis unustatud masin ainult mälu. Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta.
 
 Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Käsitsi loodud ressursse OpenTofu ei tea, sest neid pole state'is. Need leiab ainult kontroll, mis vaatab üle kogu konto.
+
+<figure markdown="span">
+  ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
+  <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+</figure>
 
 Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus inseneridel, finantsil ja ärijuhtidel on kulu eest ühine vastutus ja igaüks näeb oma ressursside kulu ([FinOps Foundation](https://www.finops.org/introduction/what-is-finops/)). Selleks peab iga ressurss ütlema, kelle oma see on.
 
