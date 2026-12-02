@@ -9,195 +9,115 @@ tags:
 
 # Loeng: OpenTofu pilves ja CI/CD
 
-4\. kohtumisel lõi OpenTofu Proxmoxi provider'iga masinad kooli laboris ja state oli control node'i kaustas. 5. kohtumisel hoidis Kubernetes Labori seisu rakendust töös. Täna jätkub OpenTofu teise provider'iga: taristu on pilves, seda muudab mitu inimest ja konveier ning see peab töötama ka siis, kui keegi ei vaata.
+4\. kohtumisel lõi OpenTofu masinad kooli laboris ja 5. kohtumisel hoidis Kubernetes rakendust töös. Kumbagi muudatust ei kontrollinud keegi peale selle tegija. Täna liigub OpenTofu pilve ja tekib küsimus: kes ütleb, et muudatus on piisavalt hea, et see tootmisse jõuaks, kui keegi ei vaata?
+
+Läbi kogu loengu on näiteks üks muudatus: keegi muudab tulemüüri reeglit ja andmebaasi port 5432 avaneb kogu internetile.
 
 ??? abstract "Õpiväljundid"
 
     Pärast loengut ja praktikumi oskad:
 
-    - selgitada, mis OpenTofu koodis provider'i vahetusel muutub ja mis jääb samaks;
-    - põhjendada, miks meeskonnas on state ühises hoidlas ja lukuga;
-    - selgitada, kuidas üks kood teenindab mitut keskkonda;
-    - selgitada, miks automaatika saab õigused ajutiselt ja ainult vajalikus ulatuses;
-    - eristada pidevat integratsiooni, pidevat tarnimist ja pidevat paigaldust;
-    - selgitada, miks koopiate arv ei taga rikkekindlust.
+    - selgitada, mis OpenTofu koodis pilve minnes muutub ja mis jääb samaks;
+    - selgitada, mida pidev integratsioon kontrollib ja mida mitte;
+    - eristada pidevat tarnimist ja pidevat paigaldust ning push- ja pull-mudelit;
+    - võrrelda viise, kuidas uus versioon tootmisse viiakse ja tagasi võetakse;
+    - nimetada konveieri peamised turvariskid ja nende vastumeetmed;
+    - selgitada, mis teeb konveieri kiireks ja usaldusväärseks.
 
-## 1. Sama OpenTofu, teine provider
+## 1. OpenTofu pilves
 
-4\. kohtumisel nägid, et OpenTofu ei klõpsa veebiliideses, vaid kasutab API-t. **Provider** on OpenTofu osa, mis tunneb ühe süsteemi API-t. Proxmoxi provider teab, kuidas kloonida malli. AWS-i provider teab, kuidas luua EC2 masin.
+**Provider** on OpenTofu osa, mis tunneb ühe süsteemi API-t. Proxmoxi asemel kasutab kood AWS-i providerit, aga keel, töövoog ja state jäävad samaks. Mall on AWS-is **AMI** ja mälu ning protsessori asemel valitakse **masina tüüp**. Igal ressursil on tunnihind, nii et mida kood lõi, selle kood ka kustutab.
 
-Töövoog jääb samaks: kood, plaan, muudatus, kustutamine. Samaks jäävad keel, muutujad ja state. Muutub see, millest masin koosneb.
+Meeskonnas on state **ühises hoidlas**, AWS-is S3 bucketis, ja muutmise ajal **lukus**, et kaks inimest ei muudaks korraga ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)). Sama kood teenib mitut keskkonda, näiteks staging'ut ja tootmist, ning **Terragrunt** hoiab nende state'i seaded ühes failis ([Terragrunt](https://terragrunt.gruntwork.io/docs/)).
 
-Proxmoxis on mall kindla numbriga. AWS-is on mall **AMI** (Amazon Machine Image) ja selle ID on igas regioonis ja pärast igat uuendust erinev, seepärast küsib kood selle AWS-ist. Mälu ja protsessori asemel valitakse **masina tüüp**, mis määrab mõlemad korraga.
-
-Pilves on igal ressursil tunnihind, nii et mida kood lõi, selle kood ka kustutab.
-
-??? note "Tabel 6.1. Proxmox ja AWS OpenTofu koodis"
-
-    | Mida kirjeldad | Proxmox | AWS |
-    |---|---|---|
-    | mall | malli number | AMI, loetakse AWS-ist |
-    | protsessor ja mälu | eraldi väärtused | masina tüüp |
-    | esimese käivituse seadistus | cloud-init | käivitusskript |
-    | võrk ja tulemüür | sild, Proxmoxi tulemüür | VPC, alamvõrk, turvagrupp |
-    | kelle õigustega OpenTofu töötab | API token | ajutised volitused |
-    | masina õigused teistele teenustele | puuduvad | IAM-roll |
-
-EC2 masina osad, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 loengus](https://hkhk-pilv.github.io/pilveteenused/k01/loeng-ec2/).
-
-??? question "Kontrolli ennast"
-
-    Proxmoxi koodis oli mälu eraldi väärtus. Mis vastab sellele AWS-is?
-
-    A. käivitusskript  
-    B. masina tüüp  
-    C. AMI
-
-    ??? success "Vastus"
-
-        B. AWS-is ei valita mälu eraldi. Masina tüüp määrab protsessori ja mälu korraga.
-
-## 2. State ühises hoidlas
-
-4\. kohtumisel oli state control node'i kaustas. Meeskonnas hoitakse state'i ühises hoidlas, AWS-is S3 bucketis. Siis loevad kõik inimesed ja konveier sama state'i, see ei kao koos ühe arvutiga ja vanad versioonid jäävad alles.
-
-Muutmise ajal on state **lukus**. Kui keegi teine proovib samal ajal muuta, saab ta vea ja ootab ([OpenTofu S3 backend](https://opentofu.org/docs/language/settings/backends/s3/)).
-
-??? question "Kontrolli ennast"
-
-    State on ühises hoidlas lukuga. Inimene A muudab taristut. Samal ajal proovib inimene B sama koodiga muuta. Mis juhtub?
-
-    A. Mõlemad muudatused tehakse ja viimane jääb kehtima.  
-    B. B saab vea ja ootab, kuni lukk vabaneb.  
-    C. OpenTofu liidab mõlemad muudatused kokku.
-
-    ??? success "Vastus"
-
-        B. Lukk lubab state'i korraga muuta ühel.
-
-## 3. Üks kood, mitu keskkonda
-
-Ettevõttes on sama rakendus vähemalt kahes keskkonnas: staging muudatuste proovimiseks ja tootmine kasutajatele. Keskkonnad tehakse samast koodist, muidu ei näita staging'u proov midagi. Erinevad on ainult väärtused, näiteks masinate arv, ja igal keskkonnal on oma state.
-
-Ilma lisatööriistata kopeeritakse state'i seaded igasse keskkonda käsitsi. **Terragrunt** hoiab need ühes failis ja arvutab iga keskkonna state'i asukoha ise ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Staging on meeskonna enda proovimiseks, teised kasutavad ainult tootmist ([keskkondade väärarusaam](https://cyberkravmaga.medium.com/the-prod-stag-dev-environments-misconception-e704fc0b6169)).
-
-??? question "Kontrolli ennast"
-
-    Lisad uue keskkonna. Mida pead muutma moodulis?
-
-    A. Moodul kopeeritakse ja kohandatakse uue keskkonna jaoks.  
-    B. Moodulit ei muudeta, uus keskkond annab ainult oma väärtused.  
-    C. Moodulisse lisatakse uue keskkonna state'i asukoht.
-
-    ??? success "Vastus"
-
-        B. Moodul ei tea, millises keskkonnas teda kasutatakse. State'i asukoha arvutab Terragrunt.
-
-## 4. Õigused ilma püsiva võtmeta
-
-4\. kohtumisel oli Proxmoxi token keskkonnamuutujas, sest koodis oleks see jäänud Giti ajalukku. AWS-i püsiv võti on samasugune: kehtib igavesti ja annab omaniku kõik õigused.
-
-Pilves töötatakse **ajutiste volitustega**, mis aeguvad mõne tunni pärast ise, ja igaüks saab ainult need õigused, mida tema töö vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)). Inimene saab need sisselogimisel, masin rollist ja konveier OIDC kaudu. Masinasse pääseb **Session Manageriga**, ilma SSH-võtme ja avatud pordita.
+Pilves ei hoita püsivaid võtmeid. Inimene, masin ja konveier saavad **ajutised volitused**, mis aeguvad ise, ja igaüks saab ainult need õigused, mida tema töö vajab ([IAM-i soovitused](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)).
 
 <figure markdown="span">
   ![Kolm veergu. Inimene logib sisse ja saab ajutised volitused, millega OpenTofu loob ressursid. GitHub Actionsi töö saab IAM-rollist tunniks volitused ja plaan loeb pilve. Haldaja jõuab Session Manageri kaudu EC2 masinasse ilma SSH-ta](assets/k06_t_aws_oigused.png)
   <figcaption>Joonis 6.1. Kust inimene, konveier ja haldus saavad õigused (Talvik, 2026). Ikoonid: AWS Architecture Icons, GitHub: Simple Icons.</figcaption>
 </figure>
 
-??? question "Kontrolli ennast"
+EC2, IAM ja Session Manager on lähemalt Pilveteenuste kursuse [EC2 loengus](https://hkhk-pilv.github.io/pilveteenused/k01/loeng-ec2/).
 
-    Arendaja kirjutab oma AWS-i püsiva võtme töövoofaili, et konveier saaks masinaid luua. Mis on kõige suurem oht?
+Taristu on nüüd kood. Avatud port 5432 on samuti üks rida koodis. Kes selle rea enne tootmist läbi vaatab?
 
-    A. Võti aegub tunni pärast ja töö kukub läbi.  
-    B. Võti on Gitis, kehtib igavesti ja sellel on arendaja kõik õigused.  
-    C. Konveier ei loe keskkonnamuutujaid.
+## 2. Töötab minu arvutis
 
-    ??? success "Vastus"
+Ilma konveierita ehitab arendaja muudatuse oma arvutis, kopeerib selle serverisse ja loodab, et töötab. Arendaja arvutis on teised versioonid, teised seaded ja unustatud failid. Kui midagi läheb katki, ei tea keegi, milline muudatus seda tegi.
 
-        B. Võti jääb Giti ajalukku ka pärast kustutamist. Õige on roll ainult vajalike õigustega, mida tohib kasutada ainult see repositoorium.
+**Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab, alati samas puhtas keskkonnas ([Martin Fowler, Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i. Sama viga kuu aja pärast on uurimistöö.
 
-## 5. CI ja CD
-
-Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
+CI eeldab lühikesi harusid, mis liidetakse tagasi päeva jooksul ([trunk-based development](https://trunkbaseddevelopment.com/)). Põhiharu peab olema alati roheline. Seda hoiab **haru kaitse**: liitmine on keelatud, kuni kontroll on roheline ja teine inimene on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)).
 
 <figure markdown="span">
   ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
   <figcaption>Joonis 6.2. CI ja CD etapid ning tööriistad (Talvik, 2026). Logod: Simple Icons, kaubamärgid kuuluvad omanikele.</figcaption>
 </figure>
 
-### Pidev integratsioon
+Avatud pordiga muudatus läbib nüüd konveieri. Mida konveier selle juures tegelikult kontrollib?
 
-**Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab. Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i. Sama viga kuu aja pärast on uurimistöö.
+## 3. Mida roheline tähendab
 
-Martin Fowler kirjeldab CI-d tavade kogumina ([Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Olulisemad neist:
+CI kontrollib seda, mis on kirja pandud: vormingut, süntaksit, teste, turvaskänni ja image'i ehitust. Roheline tähendab, et need kontrollid õnnestusid. See ei tähenda, et muudatus on õige. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib port 5432 konveieri roheliselt.
 
-- kogu kood, ka taristu kood ja konveier, on ühes repositooriumis;
-- ehitus käib ühe käsuga ja kontrollib ennast ise testidega;
-- iga inimene integreerib oma töö vähemalt kord päevas;
-- iga muudatus ehitatakse puhtas masinas, mitte arendaja arvutis;
-- ehitus on kiire, umbes kümme minutit, et tulemust jõutaks oodata;
-- katkine ehitus parandatakse kohe, enne uut tööd;
-- tulemus on kõigile näha.
+Kontrollid peavad olema kiired, sest aeglast tulemust ei oota keegi. **Testpüramiid** soovitab palju väikeseid ja kiireid teste ning vähe aeglaseid otsast lõpuni teste ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)).
 
-Viimane tava on olulisem, kui tundub. Kontroll, mille tulemust keegi ei vaata, ei kontrolli midagi.
+Taristu koodil on oma kontroll. **Staatiline analüüs** loeb koodi ja leiab ohtlikud seaded enne, kui midagi luuakse: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on tööriistad nagu Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Port 5432 avatuna kogu internetile on üks esimesi leide, mida need annavad. Skänner leiab, aga otsustab inimene.
 
-CI eeldab lühikesi harusid. **Trunk-based development** tähendab, et haru tehakse `main`-ist ja liidetakse tagasi päeva jooksul ([trunkbaseddevelopment.com](https://trunkbaseddevelopment.com/)). Kui haru elab kaks nädalat, kontrollib konveier küll iga push'i, aga integreeritakse ikka harva ja suurte tükkidena. Siis on tegemist automaatse testimisega, mitte pideva integratsiooniga.
+Taristu muudatuse puhul teeb konveier pull request'ile **plaani** ja teine inimene loeb muudatuse ja plaani koos. Muudatus tehakse alles pärast liitmist ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
 
-Haru `main` peab olema alati roheline, sest selle peale ehitab kogu meeskond. GitHubis hoiab seda **haru kaitse** (branch protection): liitmine on keelatud, kuni konveier on roheline ja keegi on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). Nii ei sõltu roheline `main` sellest, kas keegi märkas punast tulemust.
+??? question "Leia viga"
+
+    [Üks õpetus](https://dev.to/destinyobs/automating-cloud-deployments-aws-terraform-docker-and-cicd-3i1n) lõpetab töövoo käsuga, mille lõpus on `|| true`. Mis juhtub, kui see käsk ebaõnnestub?
+
+    ??? success "Vastus"
+
+        Töövoog jääb roheliseks, kuigi käsk ebaõnnestus. `|| true` peidab vea. Roheline tulemus valetab ja keegi ei tea, et midagi kukkus.
+
+Muudatus on kontrollitud. Kuidas see serverisse jõuab?
+
+## 4. Tarne ja paigaldus
+
+CI tulemus on **artefakt**, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga roheline muudatus jõuab ise tootmisse ([Atlassian, CI vs CD](https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment)). Pank, kus iga tootmismuudatuse peab keegi kinnitama, valib pideva tarnimise.
+
+Artefakt ehitatakse üks kord ja sama artefakt läbib testid, staging'u ja tootmise ([Humble ja Farley, Continuous Delivery](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)). Kui igas etapis ehitada uuesti, ei ole tootmises see, mida testiti.
 
 <figure markdown="span">
   ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI roheline, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
   <figcaption>Joonis 6.3. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
-### Pidev tarnimine ja paigaldus
+Tarne võib käia kahel viisil. **Push-mudelis** saadab konveier muudatuse klastrisse või pilve ja hoiab selleks volitusi. **Pull-mudelis** ehk **GitOpsis** jälgib klastris töötav agent Giti ja toob muudatused ise. Soovitud olek on Gitis versioonidena ja agent võrdleb seda pidevalt tegelikuga ([OpenGitOps põhimõtted](https://opengitops.dev/)). Konveier ei vaja siis klastri volitusi.
 
-CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse. Mõlemat lühendatakse CD-ks.
+??? note "Tabel 6.1. CI/CD tööriistad"
 
-Jez Humble ja David Farley kirjeldasid 2010. aastal raamatus *Continuous Delivery* **konveierit** (deployment pipeline): automaatsed sammud commit'ist tootmiseni ([Martin Fowler raamatust](https://martinfowler.com/books/continuousDelivery.html)). Üks põhireegel on, et artefakt ehitatakse üks kord ([peatükk raamatust](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)). Sama image läbib testid, staging'u ja tootmise. Kui igas etapis ehitada uuesti, ei ole tootmises see, mida testiti.
+    | Tööriist | Mudel | Kus töötab | Mille poolest eristub |
+    |---|---|---|---|
+    | GitHub Actions | push | GitHubi pilv või oma runner | töövoog on repositooriumis, suur valmis action'ite kogu |
+    | GitLab CI | push | GitLab või oma runner | konveier, register ja keskkonnad ühes tootes |
+    | Jenkins | push | oma server | vanim, väga paindlik, haldus on oma kaela |
+    | Argo CD | pull | Kubernetese klastris | veebiliides, näitab erinevust Giti ja klastri vahel ([Argo CD](https://argo-cd.readthedocs.io/en/stable/)) |
+    | Flux | pull | Kubernetese klastris | ilma liideseta, kõik Kubernetese ressurssidena ([Flux](https://fluxcd.io/flux/concepts/)) |
 
-Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult siis, kui etapp õnnestus.
+Port 5432 jõudis tootmisse. Mis saab nüüd?
 
-1. **Allikas.** Push või liitmine käivitab konveieri. Kirja jääb, milline commit ja kes selle tegi.
-2. **Ehitus.** Kood pakitakse artefaktiks. Sama commit annab alati sama artefakti.
-3. **Test.** Kiired testid enne, aeglased pärast, et enamik vigu selguks minutitega.
-4. **Turvaskänn.** Haavatavad sõltuvused, image'i haavatavused ja koodi sattunud saladused.
-5. **Artefakt.** Kontrollitud artefakt läheb registrisse muutumatu versiooniga.
-6. **Paigaldus ja kontroll.** Artefakt läheb staging'usse ja siis tootmisse. Paigaldus on valmis alles siis, kui kontroll näitab, et teenus töötab.
+## 5. Viga tootmises
 
-**Paigaldus** ja **väljalase** ei ole sama asi. Paigaldus tähendab, et uus kood töötab serveris. Väljalase tähendab, et kasutaja näeb uut funktsiooni. **Funktsioonilüliti** (feature flag) eraldab need: kood paigaldatakse väljalülitatud funktsiooniga ja lülitatakse sisse hiljem, ilma uue paigalduseta ([Martin Fowler, Feature Toggles](https://martinfowler.com/articles/feature-toggles.html)).
+Iga viga ei jää konveieris kinni. Vea hind sõltub sellest, kui kiiresti seda märgatakse ja kui kiiresti saab selle tagasi võtta.
 
-??? info "Kuidas uus versioon tootmisse viiakse"
+**Blue/green** tähendab, et kõrvuti on kaks ühesugust keskkonda. Uus versioon läheb ootel keskkonda ja liiklus suunatakse sinna alles pärast kontrolli. Tagasivõtt on liikluse tagasisuunamine ([Martin Fowler, Blue Green Deployment](https://martinfowler.com/bliki/BlueGreenDeployment.html)).
 
-    5\. kohtumisel nägid **rolling update**'i: Kubernetes vahetab pod'id järk-järgult välja ja vana ning uus versioon töötavad mõnda aega koos. Kaks levinud viisi lisaks:
+**Canary** tähendab, et uus versioon saab alguses väikese osa liiklusest. Kui vigade arv ja vastuseaeg on korras, saab see järk-järgult rohkem. Kui ei ole, puudutab viga ainult väikest osa kasutajatest ([Martin Fowler, Canary Release](https://martinfowler.com/bliki/CanaryRelease.html)).
 
-    - **Blue/green.** Kõrvuti on kaks ühesugust keskkonda. Uus versioon paigaldatakse ootel keskkonda, kontrollitakse ja siis suunatakse kogu liiklus sinna. Tagasivõtt on liikluse tagasisuunamine ([Martin Fowler, Blue Green Deployment](https://martinfowler.com/bliki/BlueGreenDeployment.html)).
-    - **Canary.** Uus versioon saab alguses väikese osa liiklusest. Kui vigade arv ja vastuseaeg on korras, saab see järk-järgult rohkem. Kui ei ole, saab rikkest osa ainult väike osa kasutajatest ([Martin Fowler, Canary Release](https://martinfowler.com/bliki/CanaryRelease.html)).
+**Funktsioonilüliti** (feature flag) eraldab paigalduse väljalaskest. Kood on serveris, aga uus funktsioon lülitatakse sisse hiljem ja sama kiiresti välja ([Martin Fowler, Feature Toggles](https://martinfowler.com/articles/feature-toggles.html)).
 
-    Paigaldusviisid on 7. kohtumise teema.
+Taristu muudatust võetakse tagasi samamoodi nagu tehakse: eelmine versioon koodist ja uus muudatus. GitOpsis tähendab tagasivõtt Giti commit'i tühistamist. Kui keegi muudab pilves midagi käsitsi, märkab plaan või agent erinevust ehk triivi.
 
-### Testid ja tagasiside kiirus
+Avatud pordi saab tagasi võtta, aga mõne minutiga võib keegi olla juba ligi pääsenud. Konveier, mis selle muudatuse tegi, on samuti ründaja huviorbiidis.
 
-CI väärtus on kiire tagasiside, seega on testide kiirus sama tähtis kui nende olemasolu. **Testpüramiid** soovitab palju väikeseid ja kiireid ühiktestid, vähem teenuste koostööd kontrollivaid teste ja väga vähe aeglaseid otsast lõpuni teste, mis käivad läbi kasutaja tee ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)). Kui püramiid on tagurpidi ja enamik teste on aeglased, ootab arendaja tulemust pool tundi ja hakkab muudatusi kokku koguma. Siis kaob CI mõte.
+## 6. Konveier kui ründepind
 
-Taristu koodil on oma kiire kontroll. Vorming ja süntaks võtavad sekundeid. **Staatiline analüüs** loeb koodi ja leiab ohtlikud seaded enne, kui midagi on loodud: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on tööriistad nagu Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile.
-
-### Taristu kood konveieris
-
-Taristu kood läbib sama ahela, aga artefakt on plaan. 4. kohtumisel lugesid plaani enne muutmist ise. Meeskonnas teeb konveier igale pull request'ile plaani ja teine inimene vaatab muudatuse ja plaani koos üle. Muudatus tehakse alles pärast liitmist põhiharusse ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
-
-Sellel järjekorral on turvalisuse põhjus. Konveier, mis teeb plaani, vajab ainult lugemisõigust ja töötab igas harus. Konveier, mis muudab taristut, vajab muutmisõigust ja töötab ainult põhiharus, kuhu jõuab ainult üle vaadatud kood ([Cloud Posse, apply pärast liitmist](https://cloudposse.com/blog/apply-after-merge)). See on osa 4 vähimate õiguste põhimõte konveieri kohta.
-
-Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal taristut muuta ja liitmise ajal ei ole plaan enam õige. Seepärast tehakse muutmise ajal plaan uuesti.
-
-### Konveier on kood
-
-GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et konveieri muudatus läbib sama ülevaatuse nagu iga teine kood. 
-Konveier peab vea korral peatuma. Konveier ise on samuti tootmissüsteem: kui CI-server või register on maas, ei jõua tootmisse ükski muudatus ega parandus. Seepärast hoitakse konveieri tööriistu sama hoolikalt kui rakendust, mida need paigaldavad. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
-
-### Konveieri turvalisus
-
-Konveieril on volitused registrisse, pilve ja tootmisse. Seepärast on konveier ise ründe sihtmärk. OWASP koostas CI/CD kümme suurimat riski ([OWASP Top 10 CI/CD Security Risks](https://owasp.org/www-project-top-10-ci-cd-security-risks/)).
+Konveieril on õigused registrisse, pilve ja tootmisse. Kes konveieri üle võtab, saab need õigused. OWASP koostas CI/CD kümme suurimat riski ([OWASP Top 10 CI/CD Security Risks](https://owasp.org/www-project-top-10-ci-cd-security-risks/)).
 
 ??? note "Tabel 6.2. OWASP CI/CD kümme riski"
 
@@ -214,23 +134,37 @@ Konveieril on volitused registrisse, pilve ja tootmisse. Seepärast on konveier 
     | CICD-SEC-9 | artefakti päritolu ja terviklust ei kontrollita |
     | CICD-SEC-10 | puudub logi, kes mida konveieris tegi |
 
-Osa 4 põhimõtted, ajutised volitused ja vähimad õigused, katavad riskid 2, 5 ja 6. Haru kaitse katab riski 1.
+Püsiv võti konveieri seadetes on risk 6. OIDC annab konveierile ajutised volitused, mis kehtivad tunni ja ainult selle repositooriumi jaoks. Haru kaitse katab riski 1, vähimad õigused riski 5.
 
-Riskist 3 ja 8 on värske näide. 19. märtsil 2026 avaldas ründaja varastatud volitustega Trivy pahatahtliku versiooni ja suunas 76 Trivy GitHub Actionsi tag'i 77-st koodile, mis varastas konveierist volitusi ([Trivy turvateade](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). Tag'iga `@v1` viidatud action laadis alla pahatahtliku koodi. Kaitstud olid konveierid, mis viitasid action'ile commit'i räsiga, sest räsi ei saa ümber suunata. Seepärast soovitatakse kolmanda osapoole action'id kinnitada räsiga.
+Riskid 3 ja 8 said näite 19. märtsil 2026. Ründaja avaldas varastatud volitustega Trivy pahatahtliku versiooni ja suunas 76 Trivy GitHub Actionsi tag'i 77-st koodile, mis varastas konveierist volitusi ([Trivy turvateade](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). Kaitstud olid konveierid, mis viitasid action'ile commit'i räsiga, sest räsi ei saa ümber suunata.
 
-Riski 9 jaoks on raamistik **SLSA**. See nõuab, et iga artefakti juures oleks kirje, kes, millest ja millise konveieriga selle ehitas ([SLSA tasemed](https://slsa.dev/spec/v1.1/levels)).
+Riski 9 jaoks on raamistik **SLSA**: iga artefakti juures on kirje, kes, millest ja millise konveieriga selle ehitas ([SLSA tasemed](https://slsa.dev/spec/v1.1/levels)).
 
-### Kuidas tulemust mõõta
+??? question "Leia viga"
 
-Google'i uurimisrühm DORA mõõdab tarne kiirust ja stabiilsust viie näitajaga ([DORA näitajad](https://dora.dev/guides/dora-metrics-four-keys/)):
+    Arendaja kirjutab oma AWS-i võtme töövoofaili, et konveier saaks masinaid luua:
 
-- muudatuse teekonna aeg commit'ist tootmiseni;
-- paigalduste sagedus;
-- taastumise aeg ebaõnnestunud paigaldusest;
-- paigalduste osa, mis vajab kohe parandust;
-- plaanimata paigalduste osa, mis tulevad tootmise intsidendist.
+    ```yaml
+    env:
+      AWS_ACCESS_KEY_ID: AKIA...
+      AWS_SECRET_ACCESS_KEY: wJalr...
+    ```
 
-DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad meeskonnad on head mõlemas: nad paigaldavad sageli ja neil on vähem rikkeid. CI ja CD on selle tööriist: väike muudatus on lihtne kontrollida ja lihtne tagasi võtta.
+    ??? success "Vastus"
+
+        Võti on Gitis ja jääb sinna ka pärast kustutamist. See kehtib igavesti ja annab arendaja kõik õigused. Õige on roll ainult vajalike õigustega, mida tohib kasutada ainult see repositoorium OIDC kaudu.
+
+Kontrolle saab lisada lõputult. Kui palju neid on vaja?
+
+## 7. Kiire ja usaldusväärne
+
+Konveier, mis kestab pool tundi, õpetab inimesi sellest mööda minema: muudatusi kogutakse kokku, kontrolli oodatakse harvem ja kiireloomuline parandus tehakse käsitsi. Hea konveier on kiire, annab iga kord sama tulemuse ja selle tulemust mõistab iga meeskonnaliige.
+
+Konveier on samuti tootmissüsteem. Kui CI-server või register on maas, ei jõua tootmisse ükski muudatus ega parandus.
+
+Tulemust mõõdab Google'i uurimisrühm DORA viie näitajaga: muudatuse teekonna aeg commit'ist tootmiseni, paigalduste sagedus, taastumise aeg, ebaõnnestunud paigalduste osa ja plaanimata paigalduste osa ([DORA näitajad](https://dora.dev/guides/dora-metrics-four-keys/)). Uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid: väike muudatus on lihtne kontrollida ja lihtne tagasi võtta.
+
+Avatud port 5432 oleks pidanud kinni jääma osas 3: staatiline analüüs pull request'is ja teine inimene, kes loeb plaani. Kumbki ei maksa peaaegu midagi. Tootmises leitud viga maksab alati rohkem.
 
 ??? question "Kontrolli ennast"
 
@@ -241,32 +175,17 @@ DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad m
     ??? success "Vastus"
 
         1. Pidev tarnimine: artefakt on valmis, tootmisse viimise otsustab inimene.
-        2. Tootmises ei ole sama image, mida testiti. Vahepeal võib muutuda sõltuvus või baasimage.
-        3. Muutmine vajab laiemaid õigusi. Pärast liitmist on kood üle vaadatud ja muutmisõigus võib olla ainult harul `main`.
-
-## 6. Masin kaob
-
-5\. kohtumisel hoidis Deployment soovitud arvu pod'e töös. Pilves kaob masin ilma hoiatuseta: riistvara rike, hooldus või kustutamine. Kaks koopiat aitavad ainult siis, kui need on eri masinates või eri andmekeskustes ([AWS-i töökindluse soovitused](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/use-fault-isolation-to-protect-your-workload.html)). Kubernetes ei paiguta neid iseenesest laiali, seda tuleb öelda reegliga.
-
-??? question "Kontrolli ennast"
-
-    Deployment'il on 2 pod'i. Mõlemad on samas masinas. See masin kaob. Mis juhtub?
-
-    A. Tootmine töötab edasi, sest pod'e on kaks.  
-    B. Tootmine on maas, kuni Kubernetes pod'id teise masinasse tõstab.  
-    C. Kubernetes ei tee midagi, sest Deployment on olemas.
-
-    ??? success "Vastus"
-
-        B. Kaks pod'i samas masinas kaovad koos.
+        2. Tootmises ei ole sama image, mida testiti.
+        3. Muutmine vajab laiemaid õigusi. Pärast liitmist on kood üle vaadatud ja muutmisõigus võib olla ainult põhiharul.
 
 ??? abstract "Kokkuvõte"
 
-    | 4. ja 5. kohtumisel | Täna pilves |
+    | Küsimus | Vastus |
     |---|---|
-    | Proxmoxi provider | AWS-i provider: AMI, masina tüüp, roll |
-    | state control node'i kaustas | state ühises hoidlas, lukk, versioonid |
-    | üks kaust | moodul ja keskkonnad |
-    | API token keskkonnamuutujas | ajutised volitused, vähimad õigused, OIDC |
-    | kontroll käsitsi | CI: iga push kontrollitakse |
-    | readinessProbe | koopiad eri masinates, livenessProbe ainult rakendusele |
+    | mis muutub pilves | provider, ühine state lukuga, keskkonnad, ajutised volitused |
+    | kus kontrollitakse | puhtas keskkonnas iga muudatuse järel, mitte arendaja arvutis |
+    | mida roheline tähendab | kirja pandud kontrollid õnnestusid, mitte et muudatus on õige |
+    | kuidas jõuab tootmisse | sama artefakt, inimese kinnitusega või ise, push või pull |
+    | mis saab veast | blue/green, canary, funktsioonilüliti, tagasivõtt koodiga |
+    | kes kaitseb konveierit | ajutised volitused, vähimad õigused, räsiga action'id, päritolu |
+    | milline on hea konveier | kiire, korduv, arusaadav |
