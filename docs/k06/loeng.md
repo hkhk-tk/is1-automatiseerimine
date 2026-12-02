@@ -227,6 +227,14 @@ Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult
 
 Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
 
+### Testid ja tagasiside kiirus
+
+CI väärtus on kiire tagasiside, seega on testide kiirus sama tähtis kui nende olemasolu. **Testpüramiid** soovitab palju väikeseid ja kiireid ühiktestid, vähem teenuste koostööd kontrollivaid teste ja väga vähe aeglaseid otsast lõpuni teste, mis käivad läbi kasutaja tee ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)). Kui püramiid on tagurpidi ja enamik teste on aeglased, ootab arendaja tulemust pool tundi ja hakkab muudatusi kokku koguma. Siis kaob CI mõte.
+
+Taristu koodil on oma kiire kontroll. Vorming ja süntaks võtavad sekundeid. **Staatiline analüüs** loeb koodi ja leiab ohtlikud seaded enne, kui midagi on loodud: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on näiteks Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile.
+
+2.12.2026 käivitati Checkov praktikumi lahenduse peal. 75 kontrolli läks läbi ja 33 ebaõnnestus. Osa leide olid tegelikud puudused, näiteks krüpteerimata kettad ja metaandmete teenuse vana versioon. Osa olid teadlikud valikud, näiteks HTTPS-i puudumine laboris, kus pole domeeni. Skänner leiab, aga otsustab inimene, ja vahelejäetud kontrolli põhjus kirjutatakse koodi juurde.
+
 ### Taristu kood konveieris
 
 Taristu kood läbib sama ahela, aga artefakt on plaan. 4. kohtumisel lugesid plaani enne `apply`-d ise. Meeskonnas teeb konveier igale pull request'ile `plan`-i ja teine inimene vaatab muudatuse ja plaani koos üle. `apply` käib alles pärast liitmist harusse `main` ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
@@ -251,6 +259,31 @@ GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, n
     | `shell:` | `run:` | suvaline käsk |
 
 Konveier peab vea korral peatuma. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
+
+### Konveieri turvalisus
+
+Konveieril on volitused registrisse, pilve ja tootmisse. Seepärast on konveier ise ründe sihtmärk. OWASP koostas CI/CD kümme suurimat riski ([OWASP Top 10 CI/CD Security Risks](https://owasp.org/www-project-top-10-ci-cd-security-risks/)).
+
+??? note "Tabel 6.3. OWASP CI/CD kümme riski"
+
+    | Kood | Risk |
+    |---|---|
+    | CICD-SEC-1 | muudatus jõuab tootmisse ilma ülevaatuse ja kinnituseta |
+    | CICD-SEC-2 | liiga laiad või unustatud kasutajad ja õigused |
+    | CICD-SEC-3 | pahatahtlik või võltsitud sõltuvus |
+    | CICD-SEC-4 | ründaja muudab konveieri faili ja konveier käivitab tema koodi |
+    | CICD-SEC-5 | konveieri sammul on rohkem õigusi kui vaja |
+    | CICD-SEC-6 | saladused koodis, logides või liiga kaua kehtivad |
+    | CICD-SEC-7 | ebaturvaliselt seadistatud CI-server või runner |
+    | CICD-SEC-8 | kontrollimata kolmanda osapoole teenused ja laiendused |
+    | CICD-SEC-9 | artefakti päritolu ja terviklust ei kontrollita |
+    | CICD-SEC-10 | puudub logi, kes mida konveieris tegi |
+
+Osa 4 põhimõtted, ajutised volitused ja vähimad õigused, katavad riskid 2, 5 ja 6. Haru kaitse katab riski 1.
+
+Riskist 3 ja 8 on värske näide. 19. märtsil 2026 avaldas ründaja varastatud volitustega Trivy pahatahtliku versiooni ja suunas 76 Trivy GitHub Actionsi tag'i 77-st koodile, mis varastas konveierist volitusi ([Trivy turvateade](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). Tag'iga `@v1` viidatud action laadis alla pahatahtliku koodi. Kaitstud olid konveierid, mis viitasid action'ile commit'i räsiga, sest räsi ei saa ümber suunata. Seepärast soovitatakse kolmanda osapoole action'id kinnitada räsiga.
+
+Riski 9 jaoks on raamistik **SLSA**. See nõuab, et iga artefakti juures oleks kirje, kes, millest ja millise konveieriga selle ehitas ([SLSA tasemed](https://slsa.dev/spec/v1.1/levels)).
 
 ### Kuidas tulemust mõõta
 
@@ -315,7 +348,7 @@ Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus insen
 
 Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide järgi jaotab AWS ka kulu projektide ja meeskondade vahel ([siltide soovitused](https://docs.aws.amazon.com/whitepapers/latest/tagging-best-practices/tagging-best-practices.html)). AWS-i provider lisab sildid kõigile ressurssidele korraga, nii et ükski ei jää ilma.
 
-??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
+??? note "Tabel 6.4. Mis maksab Stockholmis umbes tunnis"
 
     | Ressurss | Hind | Märkus |
     |---|---:|---|
