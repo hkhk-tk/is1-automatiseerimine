@@ -30,7 +30,17 @@ Ilma konveierita ehitab arendaja muudatuse oma arvutis, kopeerib selle serveriss
 
 **Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab, alati samas puhtas keskkonnas ([Martin Fowler, Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i. Sama viga kuu aja pärast on uurimistöö.
 
-CI eeldab lühikesi harusid, mis liidetakse tagasi päeva jooksul ([trunk-based development](https://trunkbaseddevelopment.com/)). Põhiharu peab olema alati roheline. Seda hoiab **haru kaitse**: liitmine on keelatud, kuni kontroll on roheline ja teine inimene on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)).
+CI eeldab lühikesi harusid, mis liidetakse tagasi päeva jooksul ([trunk-based development](https://trunkbaseddevelopment.com/)). Põhiharus peavad kontrollid alati õnnestuma. Seda hoiab **haru kaitse**: liitmine on keelatud, kuni kontroll on õnnestunud ja teine inimene on muudatuse üle vaadanud ([kaitstud harud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)).
+
+??? info "Ajalugu ja kuhu see läheb"
+
+    **Mis oli enne.** 1990. aastatel pandi suurte projektide kood kokku harva, mõnikord kord kuus. Levinud oli öine ehitus: ajastatud skript ehitas kell kaks öösel kõik päeva muudatused korraga ja tulemust vaadati järgmisel hommikul.
+
+    **Kust mõiste tuli.** Mõistet *continuous integration* kasutas Grady Booch 1991. aastal. Tavaks muutis selle 1990. aastate lõpus Extreme Programming, kus kood pandi kokku mitu korda päevas. Üks esimesi CI-servereid oli ThoughtWorksi CruiseControl (2001). Kohsuke Kawaguchi tegi Sunis Hudsoni (2005), mis nimetati 2011. aastal ümber Jenkinsiks. Samal aastal alustas Travis CI, mis ehitas GitHubi repositooriume pilves. GitHub Actions tõi CI otse GitHubi 2019. aastal.
+
+    **Mis on praegu.** CI on koodihoidla osa: GitHub Actions, GitLab CI ja Bitbucket Pipelines käivituvad iga push'i järel ilma eraldi serverita. Jenkins on endiselt levinud ettevõtetes, kus konveier peab töötama oma serveris.
+
+    **Kuhu see läheb.** Konveierisse lisanduvad turvakontrollid ja päritolu kirjed, nii et iga artefakti juures on teada, millest ja kuidas see ehitati.
 
 <figure markdown="span">
   ![Neli kaarti: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io) ja paigaldus (OpenTofu, Kubernetes, Argo CD). Kolm esimest on pidev integratsioon arenduses, viimane pidev tarne tootmisse](assets/k06_t_cicd_kaardid.png)
@@ -39,9 +49,9 @@ CI eeldab lühikesi harusid, mis liidetakse tagasi päeva jooksul ([trunk-based 
 
 Avatud pordiga muudatus läbib nüüd konveieri. Mida konveier selle juures tegelikult kontrollib?
 
-## 2. Mida roheline tähendab
+## 2. Mida kontroll tõendab
 
-CI kontrollib seda, mis on kirja pandud: vormingut, süntaksit, teste, turvaskänni ja image'i ehitust. Roheline tähendab, et need kontrollid õnnestusid. See ei tähenda, et muudatus on õige. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib port 5432 konveieri roheliselt.
+CI kontrollib seda, mis on kirja pandud: vormingut, süntaksit, teste, turvaskänni ja image'i ehitust. Õnnestunud kontroll tõendab ainult seda, et kirja pandud kontrollid läksid läbi, mitte seda, et muudatus on õige. Kui keegi pole kirjutanud kontrolli avatud pordi kohta, läbib port 5432 konveieri ilma veateateta.
 
 Kontrollid peavad olema kiired, sest aeglast tulemust ei oota keegi. **Testpüramiid** soovitab palju väikeseid ja kiireid teste ning vähe aeglaseid otsast lõpuni teste ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)).
 
@@ -53,18 +63,22 @@ Taristu koodil on oma kontroll. **Staatiline analüüs** loeb koodi ja leiab oht
 
     ??? success "Vastus"
 
-        Töövoog jääb roheliseks, kuigi käsk ebaõnnestus. `|| true` peidab vea. Roheline tulemus valetab ja keegi ei tea, et midagi kukkus.
+        Töövoog lõpeb õnnestunult, kuigi käsk ebaõnnestus, sest `|| true` peidab vea. Tulemus on eksitav ja keegi ei tea, et midagi kukkus.
 
 Muudatus on kontrollitud. Kuidas see serverisse jõuab?
 
 ## 3. Tarne ja paigaldus
 
-CI tulemus on **artefakt**, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga roheline muudatus jõuab ise tootmisse ([Atlassian, CI vs CD](https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment)). Pank, kus iga tootmismuudatuse peab keegi kinnitama, valib pideva tarnimise.
+CI tulemus on **artefakt**, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse ([Atlassian, CI vs CD](https://www.atlassian.com/continuous-delivery/principles/continuous-integration-vs-delivery-vs-deployment)). Pank, kus iga tootmismuudatuse peab keegi kinnitama, valib pideva tarnimise.
 
 Artefakt ehitatakse üks kord ja sama artefakt läbib testid, staging'u ja tootmise ([Humble ja Farley, Continuous Delivery](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)). Kui igas etapis ehitada uuesti, ei ole tootmises see, mida testiti.
 
+??? info "Ajalugu: tarnimisest GitOpsini"
+
+    2009\. aastal toimus Belgias Gentis esimene DevOpsDays ([DevOpsDays](https://devopsdays.org/about/)). Sealt levis mõte, et arendajad ja administraatorid vastutavad tarne eest koos. 2010. aastal kirjeldasid Jez Humble ja David Farley raamatus *Continuous Delivery* konveierit, mis viib muudatuse commit'ist tootmiseni. 2017. aastal tõi Weaveworks käibele mõiste GitOps: soovitud olek on Gitis ja klastris töötav agent viib süsteemi sellega kooskõlla ([OpenGitOps](https://opengitops.dev/)).
+
 <figure markdown="span">
-  ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI roheline, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
+  ![ByteByteGo joonis: arendaja töötab harus, push saadab koodi Jenkinsile, CI leiab vea, parandus, CI õnnestub, ülevaatus, liitmine main'i, CI main'is, image registrisse ja paigaldus Kubernetese klastrisse](assets/k06_bytebytego_cicd.png)
   <figcaption>Joonis 6.3. CI/CD töövoog harust tootmisse. Allikas: <a href="https://blog.bytebytego.com/p/a-crash-course-in-cicd">ByteByteGo, A Crash Course in CI/CD</a>.</figcaption>
 </figure>
 
@@ -187,7 +201,7 @@ Avatud port 5432 oleks pidanud kinni jääma pull request'is: staatiline analü�
     | Küsimus | Vastus |
     |---|---|
         | kus kontrollitakse | puhtas keskkonnas iga muudatuse järel, mitte arendaja arvutis |
-    | mida roheline tähendab | kirja pandud kontrollid õnnestusid, mitte et muudatus on õige |
+    | mida kontroll tõendab | kirja pandud kontrollid õnnestusid, mitte et muudatus on õige |
     | kuidas jõuab tootmisse | sama artefakt, inimese kinnitusega või ise, push või pull |
     | kuidas läbib taristu | plaan pull request'is, muudatus pärast liitmist, ühine state lukuga, ajutised volitused |
     | mis saab veast | blue/green, canary, funktsioonilüliti, tagasivõtt koodiga |
