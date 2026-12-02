@@ -271,7 +271,7 @@ aws ec2 delete-security-group --group-name k06-kasitsi
 
 <figure markdown="span">
   ![Control'is on main.tf ja käsk tofu apply, mis saadab API kaudu AWS-i regiooni eu-north-1 security groupi ja EC2 masina; masina user_data paigaldab nginxi ja lehe Tere pilvest. Masin kulutab krediiti umbes 2 senti tunnis, kuni töötab; tofu destroy peatab kulu](assets/k06_aws_tofu.svg)
-  <figcaption>Joonis 6.1. OpenTofu loob AWS-i security groupi ja masina, masin kulutab krediiti, kuni `destroy` selle kustutab (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.4. OpenTofu loob AWS-i security groupi ja masina, masin kulutab krediiti, kuni `destroy` selle kustutab (Talvik, 2026).</figcaption>
 </figure>
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
@@ -1022,7 +1022,7 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
 
 <figure markdown="span">
   ![Labori seis tootmises: pealkiri Minu labori seis, demoõppija nimi ja IS1-26, tabel Tulemusi veel pole, all labori-seis 1.1.0](assets/k06_laboriseis.png)
-  <figcaption>Joonis 6.4. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
+  <figcaption>Joonis 6.5. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
 ```bash
@@ -1085,7 +1085,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
-  <figcaption>Joonis 6.5. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
+  <figcaption>Joonis 6.6. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
 </figure>
 
 ??? success "Oodatav tulemus"
@@ -1280,6 +1280,25 @@ Tee meelega viga: lisa failis `moodulid/klaster/main.tf` reale `region` tühikui
 **Eesmärk:** kontol pole midagi, mis kulutab krediiti, ja töö on esitatud.  
 **Kontroll:** koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole` ja kaheksa kontrolli annavad `OK`.  
 **Kus:** control, kaust `~/kursus`. Täidab nõude 8.
+
+Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
+
+<figure markdown="span">
+  ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
+  <figcaption>Joonis 6.7. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
+</figure>
+
+??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
+
+    | Ressurss | Hind | Märkus |
+    |---|---:|---|
+    | t3.small masin | ~2,2 senti | klastris on neli |
+    | avalik IPv4-aadress | 0,5 senti | iga masin eraldi |
+    | koormusjaotur | ~2,5 senti | lisaks liikluse tasu |
+    | NAT gateway | ~4,6 senti | täna seda pole |
+    | **klaster kokku** | **~13 senti** | ööpäevas umbes 3,2 eurot |
+
+    Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
 
 `run --all` käivitab kõik kaustad `live` all. `destroy` kustutab need vastupidises järjekorras.
 

@@ -20,8 +20,7 @@ tags:
     - selgitada, kuidas üks kood teenindab mitut keskkonda;
     - selgitada, miks automaatika saab õigused ajutiselt ja ainult vajalikus ulatuses;
     - eristada pidevat integratsiooni, pidevat tarnimist ja pidevat paigaldust;
-    - selgitada, miks koopiate arv ei taga rikkekindlust;
-    - põhjendada, miks koristus on automaatika osa.
+    - selgitada, miks koopiate arv ei taga rikkekindlust.
 
 ## 1. Sama OpenTofu, teine provider
 
@@ -31,7 +30,7 @@ Töövoog jääb samaks: kood, plaan, muudatus, kustutamine. Samaks jäävad kee
 
 Proxmoxis on mall kindla numbriga. AWS-is on mall **AMI** (Amazon Machine Image) ja selle ID on igas regioonis ja pärast igat uuendust erinev, seepärast küsib kood selle AWS-ist. Mälu ja protsessori asemel valitakse **masina tüüp**, mis määrab mõlemad korraga.
 
-Pilves lisandub kaks asja, mida Proxmoxis ei olnud. Igal ressursil on tunnihind. Masinal võib olla oma roll, millega see pääseb teistele teenustele ligi.
+Pilves lisandub kaks asja, mida Proxmoxis ei olnud. Igal ressursil on tunnihind, nii et mida kood lõi, selle kood ka kustutab. Masinal võib olla oma roll, millega see pääseb teistele teenustele ligi.
 
 ??? note "Tabel 6.1. Proxmox ja AWS OpenTofu koodis"
 
@@ -316,45 +315,6 @@ Ka kontroll võib teha kahju. 5. kohtumisel oli lause livenessProbe kohta: kui s
 
         B. Kaks pod'i samas masinas kaovad koos.
 
-## 7. Mis alles jääb
-
-4\. kohtumisel kustutas OpenTofu kõik, mis oli state'is, ning sildid aitasid leida masinaid, mida keegi ei tunne. Proxmoxis võttis unustatud masin ainult mälu. Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta.
-
-Seepärast on koristus automaatika osa. Mida kood lõi, selle kood kustutab. Käsitsi loodud ressursse OpenTofu ei tea, sest neid pole state'is. Need leiab ainult kontroll, mis vaatab üle kogu konto.
-
-<figure markdown="span">
-  ![Kaks rida: loomine, kasutus, kustutamine ja kulu lõpeb; loomine, kasutus, unustatud ja maksab edasi](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.8. Ressursi elutsükkel ja kulu (Talvik, 2026).</figcaption>
-</figure>
-
-Pilvekulu ei ole ainult raamatupidamise mure. **FinOps** on tööviis, kus inseneridel, finantsil ja ärijuhtidel on kulu eest ühine vastutus ja igaüks näeb oma ressursside kulu ([FinOps Foundation](https://www.finops.org/introduction/what-is-finops/)). Selleks peab iga ressurss ütlema, kelle oma see on.
-
-Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide järgi jaotab AWS ka kulu projektide ja meeskondade vahel ([siltide soovitused](https://docs.aws.amazon.com/whitepapers/latest/tagging-best-practices/tagging-best-practices.html)). AWS-i provider lisab sildid kõigile ressurssidele korraga, nii et ükski ei jää ilma.
-
-??? note "Tabel 6.3. Mis maksab Stockholmis umbes tunnis"
-
-    | Ressurss | Hind | Märkus |
-    |---|---:|---|
-    | t3.small masin | ~2,2 senti | klastris on neli |
-    | avalik IPv4-aadress | 0,5 senti | iga masin eraldi |
-    | koormusjaotur | ~2,5 senti | lisaks liikluse tasu |
-    | NAT gateway | ~4,6 senti | täna seda pole |
-    | **klaster kokku** | **~13 senti** | ööpäevas umbes 3,2 eurot |
-
-    Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
-
-??? question "Kontrolli ennast"
-
-    Testi ajal loodi konsoolis käsitsi NAT gateway. Pärast tööd kustutati kõik koodiga ja see lõppes veata. Mis jäi alles?
-
-    A. Mitte midagi, kood kustutab kõik.  
-    B. NAT gateway, sest seda pole state'is.  
-    C. Ainult state'i hoidla.
-
-    ??? success "Vastus"
-
-        B. OpenTofu kustutab ainult seda, mis on state'is. NAT gateway maksab umbes 33 eurot kuus.
-
 ??? abstract "Kokkuvõte"
 
     | 4. ja 5. kohtumisel | Täna pilves |
@@ -365,4 +325,3 @@ Sildid näitavad, kelle ressurss see on ja kas seda hallatakse koodiga. Siltide 
     | API token keskkonnamuutujas | ajutised volitused, vähimad õigused, OIDC |
     | kontroll käsitsi | CI: iga push kontrollitakse |
     | readinessProbe | koopiad eri masinates, livenessProbe ainult rakendusele |
-    | kustutamine koodiga | koristus kogu kontol, sildid igal ressursil |
