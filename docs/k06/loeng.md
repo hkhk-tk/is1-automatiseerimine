@@ -163,20 +163,48 @@ Sama põhimõte kehtib masinate halduse kohta. SSH-võtme ja avatud pordi asemel
 
 ## 5. CI ja CD
 
-Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, võib viga olla ükskõik millises neist.
+Kui mitu inimest muudab sama koodi, tuleb nende muudatused kokku panna. Seda nimetatakse **integratsiooniks**. Kui muudatusi kogutakse nädalaid ja pannakse kokku korraga, tekib palju konflikte ja viga võib olla ükskõik millises neist. Mida harvem integreeritakse, seda raskem on leida, milline muudatus asja katki tegi.
 
-**Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab. Kontroll käib alati samamoodi ja puhtas keskkonnas, mitte arendaja arvutis ([Martin Fowler, Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i.
+### Pidev integratsioon
 
-CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära. Mõlemat lühendatakse CD-ks. Kõiki automaatseid samme koos nimetatakse **konveieriks** (pipeline).
+**Pidev integratsioon** (continuous integration, CI) tähendab, et iga muudatus ehitatakse ja kontrollitakse kohe pärast seda, kui see repositooriumisse jõuab. Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i. Sama viga kuu aja pärast on uurimistöö.
+
+Martin Fowler kirjeldab CI-d tavade kogumina ([Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Olulisemad neist:
+
+- kogu kood, ka taristu kood ja konveier, on ühes repositooriumis;
+- ehitus käib ühe käsuga ja kontrollib ennast ise testidega;
+- iga inimene integreerib oma töö vähemalt kord päevas;
+- iga muudatus ehitatakse puhtas masinas, mitte arendaja arvutis;
+- ehitus on kiire, umbes kümme minutit, et tulemust jõutaks oodata;
+- katkine ehitus parandatakse kohe, enne uut tööd;
+- tulemus on kõigile näha.
+
+Viimane tava on olulisem, kui tundub. Kontroll, mille tulemust keegi ei vaata, ei kontrolli midagi.
+
+### Pidev tarnimine ja paigaldus
+
+CI tulemus on **artefakt**: fail, mille ehitus tootis, näiteks image. **Pidev tarnimine** (continuous delivery) tähendab, et iga kontrollitud artefakt on valmis tootmisse minema ja otsuse teeb inimene. **Pidev paigaldus** (continuous deployment) jätab inimese otsuse ära: iga kontrollitud muudatus jõuab ise tootmisse. Mõlemat lühendatakse CD-ks.
+
+Jez Humble ja David Farley kirjeldasid 2010. aastal raamatus *Continuous Delivery* **konveierit** (deployment pipeline): automaatsed sammud commit'ist tootmiseni ([Martin Fowler raamatust](https://martinfowler.com/books/continuousDelivery.html)). Üks põhireegel on, et artefakt ehitatakse üks kord ([peatükk raamatust](https://www.informit.com/articles/article.aspx?p=1621865&seqNum=3)). Sama image läbib testid, staging'u ja tootmise. Kui igas etapis ehitada uuesti, ei ole tootmises see, mida testiti.
 
 <figure markdown="span">
   ![CI ja CD ahel: commit, ehitus ja test Maveniga ning turvaskänn Trivyga, artefakt (WAR, image), paigaldus; all eelmiste kohtumiste tööriistad OpenTofu, Ansible ja Docker, mida paigaldus kasutab](../ci/assets/k05_ci_cd_ahel.svg)
   <figcaption>Joonis 6.4. CI toodab artefakti, CD paneb selle tööle (Talvik, 2026).</figcaption>
 </figure>
 
-Taristu kood läbib sama ahela. 4. kohtumisel käivitasid vormingu ja süntaksi kontrolli käsitsi. CI käivitab need iga push'i järel ja peatab konveieri esimese vea juures. Konveier, mis vea korral jätkab, on ohtlikum kui konveier puudumine, sest roheline tulemus valetab.
+Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
 
-GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et ka konveier on kood. Kui oled kirjutanud Ansible'i playbook'i, on ülesehitus tuttav.
+### Taristu kood konveieris
+
+Taristu kood läbib sama ahela, aga artefakt on plaan. 4. kohtumisel lugesid plaani enne `apply`-d ise. Meeskonnas teeb konveier igale pull request'ile `plan`-i ja teine inimene vaatab muudatuse ja plaani koos üle. `apply` käib alles pärast liitmist harusse `main` ([HashiCorpi õpetus](https://developer.hashicorp.com/terraform/tutorials/automation/github-actions)).
+
+Sellel järjekorral on turvalisuse põhjus. Konveier, mis teeb `plan`-i, vajab ainult lugemisõigust ja töötab igas harus. Konveier, mis teeb `apply`-d, vajab muutmisõigust ja töötab ainult harus `main`, kuhu jõuab ainult üle vaadatud kood ([Cloud Posse, apply pärast liitmist](https://cloudposse.com/blog/apply-after-merge)). See on osa 4 vähimate õiguste põhimõte konveieri kohta.
+
+Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal taristut muuta ja liitmise ajal ei ole plaan enam õige. Seepärast tehakse `apply` ajal plaan uuesti.
+
+### Konveier on kood
+
+GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, nii et konveieri muudatus läbib sama ülevaatuse nagu iga teine kood. Kui oled kirjutanud Ansible'i playbook'i, on ülesehitus tuttav.
 
 ??? note "Tabel 6.2. Ansible'i playbook ja GitHub Actionsi töövoog"
 
@@ -189,19 +217,31 @@ GitHubis teeb seda **GitHub Actions**. Töövoog on YAML-fail repositooriumis, n
     | moodul | action (`uses`) | valmis kirjutatud tegevus |
     | `shell:` | `run:` | suvaline käsk |
 
-Konveier ise vajab õigusi: registrisse, pilve, tootmisserverisse. Seepärast kehtib konveierile sama mis osas 4: ajutised volitused ja vähimad õigused. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). CD on 7. kohtumise teema.
+Konveier peab vea korral peatuma. Konveier, mis vea järel jätkab, on ohtlikum kui konveieri puudumine, sest roheline tulemus valetab. GitHub Actionsi pikem loeng on [lisaülesannete all](../ci/loeng.md). GitLab CI ja tootmisse paigaldus on 7. kohtumise teema.
+
+### Kuidas tulemust mõõta
+
+Google'i uurimisrühm DORA mõõdab tarne kiirust ja stabiilsust viie näitajaga ([DORA näitajad](https://dora.dev/guides/dora-metrics-four-keys/)):
+
+- muudatuse teekonna aeg commit'ist tootmiseni;
+- paigalduste sagedus;
+- taastumise aeg ebaõnnestunud paigaldusest;
+- paigalduste osa, mis vajab kohe parandust;
+- plaanimata paigalduste osa, mis tulevad tootmise intsidendist.
+
+DORA uuringute järeldus on, et kiirus ja stabiilsus ei ole vastandid. Parimad meeskonnad on head mõlemas: nad paigaldavad sageli ja neil on vähem rikkeid. CI ja CD on selle tööriist: väike muudatus on lihtne kontrollida ja lihtne tagasi võtta.
 
 ??? question "Kontrolli ennast"
 
-    Pank nõuab, et iga tootmismuudatuse kinnitab inimene. Kumb sobib?
-
-    A. Pidev tarnimine.  
-    B. Pidev paigaldus.  
-    C. Kumbki, sest CI kontrollib nagunii.
+    1. Pank nõuab, et iga tootmismuudatuse kinnitab inimene. Kas sobib pidev tarnimine või pidev paigaldus?
+    2. Konveier ehitab image'i uuesti enne staging'ut ja uuesti enne tootmist. Mis on selle oht?
+    3. Miks tehakse taristu koodis `plan` pull request'is, aga `apply` alles pärast liitmist?
 
     ??? success "Vastus"
 
-        A. Pidevas tarnimises on artefakt valmis, aga tootmisse viimise otsustab inimene.
+        1. Pidev tarnimine: artefakt on valmis, tootmisse viimise otsustab inimene.
+        2. Tootmises ei ole sama image, mida testiti. Vahepeal võib muutuda sõltuvus või baasimage.
+        3. `apply` muudab taristut ja vajab laiemaid õigusi. Pärast liitmist on kood üle vaadatud ja muutmisõigus võib olla ainult harul `main`.
 
 ## 6. Masin kaob
 
