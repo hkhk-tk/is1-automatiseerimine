@@ -176,15 +176,11 @@ Konveier koosneb etappidest ja iga etapp on värav: muudatus liigub edasi ainult
 
     Paigaldusviisid on 7. kohtumise teema.
 
-Labori seisu image'id ehitab juba praegu konveier. GitHub Actions ehitab iga commit'i järel kolm image'it ja paneb need registrisse commit'i räsiga sildiga. Klaster kasutab neid image'eid, mitte ei ehita ise.
-
 ### Testid ja tagasiside kiirus
 
 CI väärtus on kiire tagasiside, seega on testide kiirus sama tähtis kui nende olemasolu. **Testpüramiid** soovitab palju väikeseid ja kiireid ühiktestid, vähem teenuste koostööd kontrollivaid teste ja väga vähe aeglaseid otsast lõpuni teste, mis käivad läbi kasutaja tee ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)). Kui püramiid on tagurpidi ja enamik teste on aeglased, ootab arendaja tulemust pool tundi ja hakkab muudatusi kokku koguma. Siis kaob CI mõte.
 
-Taristu koodil on oma kiire kontroll. Vorming ja süntaks võtavad sekundeid. **Staatiline analüüs** loeb koodi ja leiab ohtlikud seaded enne, kui midagi on loodud: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on näiteks Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile.
-
-2.12.2026 käivitati Checkov praktikumi lahenduse peal. 75 kontrolli läks läbi ja 33 ebaõnnestus. Osa leide olid tegelikud puudused, näiteks krüpteerimata kettad ja metaandmete teenuse vana versioon. Osa olid teadlikud valikud, näiteks HTTPS-i puudumine laboris, kus pole domeeni. Skänner leiab, aga otsustab inimene, ja vahelejäetud kontrolli põhjus kirjutatakse koodi juurde.
+Taristu koodil on oma kiire kontroll. Vorming ja süntaks võtavad sekundeid. **Staatiline analüüs** loeb koodi ja leiab ohtlikud seaded enne, kui midagi on loodud: avatud pordid, krüpteerimata kettad, puuduvad sildid. Selleks on tööriistad nagu Checkov ja Trivy ([Trivy taristu koodi kontroll](https://trivy.dev/docs/dev/guide/scanner/misconfiguration/)). Kumbki ei vaja pilve volitusi, sest loeb ainult faile.
 
 ### Taristu kood konveieris
 
