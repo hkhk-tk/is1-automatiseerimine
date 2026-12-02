@@ -214,7 +214,7 @@ Plaan vananeb. Kui pull request ootab päeva, võib keegi vahepeal pilves midagi
 
 ### Näide: üks taristu muudatus konveieris
 
-Järgmine näide käib läbi kõik eelnevad sammud ühe muudatusega. Arendaja tahab veebiserveri masina suuremaks teha ja muudab koodis masina tüübi `t3.small` asemel `t3.medium`.
+See näide käib läbi kõik eelnevad sammud ühe muudatusega. Arendaja tahab veebiserveri masina suuremaks teha ja muudab koodis masina tüübi `t3.small` asemel `t3.medium`.
 
 1. **Haru ja push.** Muudatus tehakse lühikeses harus ja saadetakse GitHubi. Push käivitab töövoo.
 2. **Kiired kontrollid.** Runner kontrollib vormingut ja süntaksit ning staatiline analüüs vaatab, kas muudatus avab midagi ohtlikku. See võtab alla minuti.
