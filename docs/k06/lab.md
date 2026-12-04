@@ -329,7 +329,14 @@ ls
 
 ### 4.1 Provider ja muutuja
 
-`default_tags` lisab sildid igale ressursile, mille kood loob. Silt `Project = "labseis"` aitab koristusskriptil kõik üles leida. Muutuja `my_ip` hoiab sinu IP-aadressi, mis läheb tulemüüri reeglisse. Muutuja `ssh_public_key` ütleb, kus on control'i avalik võti.
+Selles sammus alustad faili `main.tf` ja ütled OpenTofule kaks asja: millise pilvega ta räägib ja mis on sinu masina juures teistsugune kui teistel.
+
+**Miks:** OpenTofu ise pilvest midagi ei tea. Pilvega räägib **provider**: 4. kohtumisel oli see `bpg/proxmox`, täna `hashicorp/aws`. Plokis `provider "aws"` on regioon, kuhu masin luuakse, ja sildid. `default_tags` paneb sildi `Project = "labseis"` igale ressursile, mille kood loob. Selle sildi järgi leiab koristusskript osas 10 kõik üles, et midagi ei jääks raha kulutama.
+
+Teiseks on vaja kaht väärtust, mis on igal õppijal erinevad. Need on **muutujad**:
+
+- `my_ip` on sinu control'i avalik IP-aadress. See läheb masina tulemüüri, nii et SSH-ga pääsed masinasse ainult sina, mitte kogu internet.
+- `ssh_public_key` ütleb, kus on control'i avalik võti. AWS paneb selle masinasse ja hiljem logid sisse oma privaatvõtmega.
 
 ??? example "Ülesanne: fail `k06-aws/yksik/main.tf`, provider ja muutuja"
 
@@ -364,7 +371,7 @@ ls
     }
     ```
 
-Väärtus läheb faili `terraform.tfvars`, mis on `.gitignore`-is, sest IP-aadress ei pea Giti minema.
+Sinu IP-aadressi väärtus läheb faili `terraform.tfvars`. See fail on `.gitignore`-is, sest IP-aadress ei pea Giti minema. `tofu init` laadib alla AWS-i provideri ja `tofu validate` kontrollib, et kood on õigesti kirjutatud.
 
 ```bash
 mkdir -p ~/kursus/k06-aws/yksik && cd ~/kursus/k06-aws/yksik
