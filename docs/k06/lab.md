@@ -1156,7 +1156,7 @@ Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme 
 
 ### 7.1 Käsurida serveris
 
-4. kohtumisel läksid masinasse SSH-ga: masinal oli port 22 lahti ja control'is oli privaatvõti. Klastri masinatel porti 22 lahti ei ole ja võtit ka pole. Sisse saad ikkagi, sest masinas töötab Session Manageri agent, mis hoiab ise ühendust AWS-iga. Sina küsid AWS-ilt sessiooni oma `aws login` õigustega ja AWS ühendab sind masinaga. Iga sessioon jääb AWS-i logisse: on näha, kes ja millal millisesse masinasse läks.
+4. kohtumisel läksid masinasse SSH-ga: masinal oli port 22 lahti ja control'is oli privaatvõti. Klastri masinatel porti 22 lahti ei ole ja võtit ka pole. Sisse saad ikkagi, sest masinas töötab Session Manageri agent, mis hoiab ise ühendust AWS-iga. Sina küsid AWS-ilt sessiooni oma `aws login` õigustega ja AWS ühendab sind masinaga.
 
 Esimene käsk võtab state'ist serveri ID ja avab sellega sessiooni. Pärast seda oled serveri käsureal, mitte enam control'is: viip muutub.
 
@@ -1228,16 +1228,14 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 ## Osa 8 · Rikkekatse
 
-Üks masin kaob ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
+Üks masin kaob ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks. Seda nimetatakse **rikkekatseks**: rike tekitatakse ise, kontrollitud tingimustes, et teada, mis juhtub siis, kui see tuleb ootamatult.
 
 Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal.
 { .osa-algus }
 
 ### 8.1 Kus koopiad on
 
-Osas 8 kustutad meelega ühe klastri masina ja vaatad, kas tootmine jääb tööle. Seda nimetatakse **rikkekatseks**: rike tekitatakse ise, kontrollitud tingimustes, et teada, mis juhtub siis, kui see tuleb ootamatult.
-
-Enne seda on vaja teada, millistel masinatel rakenduse koopiad töötavad. Tootmises on kaks `app01` ja kaks `web01` koopiat. Kaks koopiat aitavad ainult siis, kui need on eri masinates. Headlampis ava **Map** ja vali ülal **Group By: Node**. Või vaata SSM-i käsureal:
+Enne masina kustutamist on vaja teada, millistel masinatel rakenduse koopiad töötavad. Tootmises on kaks `app01` ja kaks `web01` koopiat. Headlampis ava **Map** ja vali ülal **Group By: Node**. Või vaata SSM-i käsureal:
 
 ```bash
 sudo k3s kubectl get pods -n production -o wide
@@ -1245,7 +1243,7 @@ sudo k3s kubectl get pods -n production -o wide
 
 Leia masin, kus on mõlemad `app01` koopiad või kõige rohkem tootmise pod'e. Vaata selle masina IP-aadressi (sõlme nimi `ip-172-31-…`).
 
-Tootmises on kaks koopiat. Enne järgmist sammu mõtle läbi, mis juhtub, kui see masin kaob.
+Enne järgmist sammu mõtle läbi, mis juhtub, kui see masin kaob.
 
 ### 8.2 Masin kaob
 
@@ -1273,9 +1271,7 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
 
 ### 8.3 Parandus koodis
 
-Tootmine läks maha, sest mõlemad koopiad olid samas masinas. Kubernetes ei jaota koopiaid ise eri masinatesse, kui seda ei paluta. Pärast masina kadu ootab Kubernetes vaikimisi viis minutit, enne kui tõstab pod'id mujale.
-
-Parandus käib koodis, mitte käsitsi klastris:
+Mõlemad põhjused parandatakse koodis, mitte käsitsi klastris:
 
 - `topologySpreadConstraints` nõuab, et koopiad oleksid eri masinates;
 - `tolerationSeconds: 30` tõstab pod'i rikkis masinalt ära 30 sekundiga, mitte 5 minutiga.
@@ -1341,16 +1337,16 @@ git commit -m "k06: koopiad eri masinatele, rike 30 sekundiga"
 
 Iga push GitHubis käivitab töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
 
-**CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
+**CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery ja deployment) tähendab, et kontrollitud muudatus on valmis serverisse minema või läheb sinna ise. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
 Töö käib control'is kaustas `~/kursus` ja GitHubi veebis. Osa on tehtud, kui töövoo **K6 CI** kõik kolm tööd on rohelised ja haru `main` on kaitstud.
 { .osa-algus }
 
 ### 9.1 Esimene töövoog
 
-Seni käivitasid kontrolle ise: `tofu fmt`, `tofu validate`, `plan`. Nüüd teeb seda GitHub iga push'i järel automaatselt. Selleks on repositooriumis fail kaustas `.github/workflows`.
+Seni käivitasid kontrolle ise: `tofu fmt`, `tofu validate`, `plan`. Nüüd teeb seda GitHub iga push'i järel automaatselt.
 
-Fail on **töövoog**. **Sündmus** (`on: push`) ütleb, millal töövoog käivitub. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**. **Sammud** (`steps`) on töö käsud järjest. Esimene töövoog on meelega lihtne: üks töö, mis trükib nalja. Nii näed, et töövoog käivitub, enne kui hakkad sellele kontrolle lisama.
+Fail kaustas `.github/workflows` on **töövoog**. **Sündmus** (`on: push`) ütleb, millal töövoog käivitub. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**. **Sammud** (`steps`) on töö käsud järjest. Esimene töövoog on meelega lihtne: üks töö, mis trükib nalja. Nii näed, et töövoog käivitub, enne kui hakkad sellele kontrolle lisama.
 
 ??? example "Ülesanne: fail `.github/workflows/k06-ci.yml`"
 
@@ -1511,11 +1507,11 @@ git push
 
 ??? question "Miks pole parandatud klastrit vaja uuesti luua?"
 
-    Konveier kontrollib koodi, mitte töötavat klastrit. Kood on nüüd parem ja järgmine `apply` loob masinad krüpteeritud ketastega. Töötav klaster kustutatakse osas 10.
+    Töövoog kontrollib koodi, mitte töötavat klastrit. Kood on nüüd parem ja järgmine `apply` loob masinad krüpteeritud ketastega. Töötav klaster kustutatakse osas 10.
 
 ### 9.4 Haru `main` ainult kontrollitud muudatustega
 
-Seni sai igaüks, kellel on repositooriumi õigus, kirjutada haru `main` otse ja punane töövoog ei takistanud midagi. **Haru kaitse** (ruleset) lubab haru `main` muuta ainult **pull request**'i (PR) kaudu ja ainult siis, kui nõutud kontrollid on rohelised. Nii saab konveierist värav: kui kontroll ebaõnnestub, ei saa muudatust ühendada.
+Seni sai igaüks, kellel on repositooriumi õigus, kirjutada haru `main` otse ja punane töövoog ei takistanud midagi. **Haru kaitse** (ruleset) lubab haru `main` muuta ainult **pull request**'i (PR) kaudu ja ainult siis, kui nõutud kontrollid on rohelised. Nii saab töövoost värav: kui kontroll ebaõnnestub, ei saa muudatust ühendada.
 
 ??? example "Ülesanne: lisa repositooriumile reegel"
 
@@ -1609,7 +1605,7 @@ Tulemuse näed mõne minuti pärast Classroom 50-s.
 
 ## Lisaülesanded
 
-??? example "1 · Konveier logib AWS-i sisse ilma võtmeta"
+??? example "1 · Töövoog logib AWS-i sisse ilma võtmeta"
 
     Tee kaust `live/alus` ja moodul `moodulid/alus`, mis loob GitHubi OIDC provideri ja rolli, mida saab kasutada ainult sinu repositoorium. Lisa `live/klaster/terragrunt.hcl`-i `dependencies { paths = ["../alus"] }`. Töövoos kasuta `aws-actions/configure-aws-credentials` koos `role-to-assume` ja `permissions: id-token: write`, siis `terragrunt plan`. Kontroll: töövoo logis on plaan ja repositooriumi saladustes pole ühtegi AWS-i võtit. Juhend: [GitHubi OIDC AWS-iga](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws). Automaatkontroll `check.sh k06 alus`.
 
@@ -1627,7 +1623,7 @@ Tulemuse näed mõne minuti pärast Classroom 50-s.
 
 ??? example "5 · Argo CD toob muudatused klastrisse"
 
-    Konveier kontrollib koodi, aga klastrisse viis selle seni `terragrunt apply`. GitOpsi tööriist **Argo CD** töötab klastri sees, loeb manifeste Gitist ja viib klastri nendega kooskõlla. Siis ei vaja konveier klastri võtmeid.
+    Töövoog kontrollib koodi, aga klastrisse viis selle seni `terragrunt apply`. GitOpsi tööriist **Argo CD** töötab klastri sees, loeb manifeste Gitist ja viib klastri nendega kooskõlla. Siis ei vaja töövoog klastri võtmeid.
 
     - Paigalda klastrisse Argo CD kergem versioon ilma veebiliideseta, sest t3.small masinas on vähe mälu: [Argo CD core](https://argo-cd.readthedocs.io/en/stable/operator-manual/core/). Käsud käivitad serveris Session Manageri kaudu nagu osas 7. Kergemas versioonis ei teki projekti `default` ise. Loo see `AppProject`'ina, muidu jääb rakendus olekusse `Unknown` ja tingimustes on `Application referencing project default which does not exist`.
     - Tee repositooriumi kaust `k06-aws/k8s` ühe lihtsa Deployment'iga, näiteks `nginx` kahe koopiaga namespace'is `gitops`.
