@@ -565,16 +565,14 @@ git commit -m "k06: EC2 OpenTofuga, leht user_data'ga"
 
 State kolib nüüd control'ist ühte ühisesse kohta. Seni on state control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi, ja kaks inimest võivad korraga `apply` teha. Ettevõttes on state ühes kohas, krüpteeritud ja lukuga. Projekt algab tihti ühest kaustast ja kolitakse hiljem ümber. Täna teed sama.
 
-**Terragrunt** on tööriist OpenTofu ümber. See loob state'i bucketi, kirjutab igasse kausta sama `backend` ploki ja käivitab mitu kausta õiges järjekorras ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
+Selleks kasutad Terragrunti, mille paigaldasid osas 2.2. See loob state'i bucketi ja kirjutab igasse kausta sama `backend` ploki ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
 
 Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masin on Terragrunti all, state on S3-s ja ühtegi ressurssi ei loodud uuesti. `terragrunt plan` ütleb siis `No changes` ja teine samaaegne `plan` saab lukuvea.
 { .osa-algus }
 
 ### 5.1 Kaustad
 
-Osa 4 kood jaguneb kaheks: mall ja koht, kus malli kasutatakse. Nii saab sama koodi hiljem kasutada mitmes keskkonnas.
-
-Kood läheb kausta `moodulid`: see on mall, mis ei tea, kus seda kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega töötad. Fail `root.hcl` on kõigile ühine.
+Osa 4 kood läheb kausta `moodulid`: see on mall, mis ei tea, kus seda kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega töötad. Fail `root.hcl` on kõigile ühine. Nii saab sama malli hiljem kasutada mitmes keskkonnas.
 
 ```text
 k06-aws/
@@ -597,9 +595,7 @@ ls yksik
 
 ### 5.2 Ühine fail
 
-Üks fail ütleb kõigile kaustadele korraga, kus state asub. Seni oli state control'i kettal ja ainult sinu käes.
-
-`remote_state` ütleb, kus state on. Bucketi nimes on konto number, sest bucketi nimi peab olema unikaalne kogu maailmas. `use_lockfile` paneb state'i kõrvale lukufaili, kuni keegi seda kasutab.
+Fail `root.hcl` ütleb kõigile kaustadele korraga, kus state asub. Plokk `remote_state` kirjeldab selle koha. Bucketi nimes on konto number, sest bucketi nimi peab olema unikaalne kogu maailmas. `use_lockfile` paneb state'i kõrvale lukufaili, kuni keegi seda kasutab.
 
 ??? example "Ülesanne: fail `k06-aws/root.hcl`"
 
@@ -682,7 +678,7 @@ terragrunt plan
 
 ### 5.5 State'i kolimine
 
-Plaan tahtis luua kõike uuesti, sest Terragrunt luges uut tühja state'i S3-st. Vana state, kus masin kirjas on, on endiselt kaustas `yksik`. Käsk `state push` laadib vana state'i S3-sse. Pärast seda teab OpenTofu jälle, et masin on olemas, ja teine plaan ei taha midagi luua.
+Käsk `state push` laadib vana state'i kaustast `yksik` S3-sse. Pärast seda teab OpenTofu jälle, et masin on olemas, ja teine plaan ei taha midagi luua.
 
 Nii kolitakse state päris projektides: taristu jääb puutumata, muutub ainult koht, kus state'i hoitakse.
 
@@ -848,7 +844,7 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
 
 ### 6.3 Õigused ja tulemüür
 
-Masinad vajavad õigusi ja tulemüüri. SSH-d ei kasutata, haldus käib Session Manageri kaudu.
+Masinad vajavad õigusi ja tulemüüri.
 
 Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` lubab masinat hallata Session Manageri kaudu, seega SSH-d ja porti 22 pole vaja. Koormusjaotur on internetis ainult sinu IP-le. Klastri masinad räägivad omavahel kõigis portides ja koormusjaoturilt saavad ainult pordid 30080 ja 30081.
 
