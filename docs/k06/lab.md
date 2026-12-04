@@ -1603,40 +1603,80 @@ Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõ
 
     Täpse hinna annab [AWS Pricing Calculator](https://calculator.aws/).
 
-`run --all` käivitab kõik kaustad `live` all. `destroy` kustutab need vastupidises järjekorras.
+### 10.1 Kustuta kõik
+
+Koristus käib kolmes järjekorras tehtavas sammus.
+
+Esiteks kustutab Terragrunt kõik, mis kood lõi. `run --all` käivitab käsu kõigis kaustades, mis on kausta `live` all, ja `destroy` kustutab need vastupidises järjekorras: kõigepealt klaster, siis see, millest klaster sõltub. Terragrunt küsib enne kustutamist kinnitust, vasta `y`.
 
 ```bash
 cd ~/kursus/k06-aws/live
 terragrunt run --all destroy
+```
+
+Teiseks kustutad võtme, mille lõid osas 3 käsitsi. Seda ei tea ükski state, nii et kood seda ei kustuta.
+
+```bash
 aws ec2 delete-key-pair --key-name control
+```
+
+Kolmandaks vaatab koristusskript üle kogu konto ja kirjutab tulemuse faili `k06-aws/logid/koristus.txt`. Seda faili kontrollib hiljem ka Classroom 50.
+
+```bash
 cd ~/kursus
 bash cloud/aws-leftovers.sh -r eu-north-1 | tee k06-aws/logid/koristus.txt
 ```
 
 ??? success "Oodatav tulemus"
 
-    `Destroy complete! Resources: 29 destroyed.` ja viimane rida `TULEMUS: tasulisi jääke pole`. Rida `INFO S3 bucket k06-state-…` jääb: state'i bucket maksab vähem kui sent kuus. Kursuse lõpus kustuta see: `aws s3 rb s3://k06-state-<konto number> --force`.
+    `destroy` lõpeb reaga `Destroy complete! Resources: 29 destroyed.` ja skripti viimane rida on `TULEMUS: tasulisi jääke pole`.
+
+    Rida `INFO S3 bucket k06-state-…` jääb alles: state'i bucket maksab vähem kui sent kuus. Kursuse lõpus kustuta see: `aws s3 rb s3://k06-state-<konto number> --force`.
 
 ??? warning "Kui skript näitab `KULU` rida"
 
     Midagi jäi alles. Rida ütleb ressursi tüübi ja ID. Kõige sagedamini on see osa 3 masin. Kustuta see ja käivita skript uuesti.
 
+### 10.2 Kontrolli oma tööd enne esitamist
+
+Classroom 50 kontrollib sinu tööd üheksa testiga. Samad testid saad enne esitamist ise käivitada, nii et näed vead kohe, mitte alles hinde juures. Tsükkel käivitab testid järjest ja iga test trükib `OK` või `FAIL` koos põhjusega.
+
 ```bash
-for t in files secrets fmt validate terragrunt klaster ci skann logid; do bash autograde/check.sh k06 "$t"; done
+cd ~/kursus
+for t in files secrets fmt validate terragrunt klaster ci skann logid
+do
+  bash autograde/check.sh k06 "$t"
+done
+```
+
+??? success "Oodatav tulemus"
+
+    Üheksa rida, igaüks algab sõnaga `OK`. Kui mõni rida algab sõnaga `FAIL`, ütleb see, mis puudu on ja millises osas seda tehti.
+
+### 10.3 Esita
+
+Lõpuks läheb töö GitHubi. Esmalt salvestad koristuse logi ja töövoo faili harusse `k06-aws`. See harus olev muudatustaotlus (osa 9.4) saab uue commit'i ja töövoog kontrollib selle uuesti.
+
+```bash
 git add k06-aws .github/workflows/k06-ci.yml
 git commit -m "k06: koristus tehtud"
 git push
 ```
 
-Oota, kuni PR-i lehel on kontrollid rohelised, ja vajuta **Merge pull request → Confirm merge**. Siis too ühendatud `main` control'i ja tee tag:
+Ava GitHubis oma muudatustaotlus. Oota, kuni kontrollid `tofu` ja `skann` on rohelised, ja vajuta **Merge pull request → Confirm merge**. Nüüd on töö harus `main`.
+
+Viimaseks too ühendatud `main` control'i ja pane sellele tag `k06`. Tag on märk, mille järgi Classroom 50 teab, et töö on esitatud.
 
 ```bash
 git switch main
 git pull
-git tag k06 && git push origin k06
+git tag k06
+git push origin k06
 ```
 
-Tulemuse näed mõne minuti pärast Classroom 50-s.
+??? success "Oodatav tulemus"
+
+    Mõne minuti pärast on Classroom 50-s K6 tulemus ja laboritahvlil on rida K6 roheline.
 
 ## Lisaülesanded
 
