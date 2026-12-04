@@ -44,7 +44,7 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks: kas automaatika tegi seda, mid
 
 ## Osa 1 · Esimest korda AWS-is
 
-Selles osas ei automatiseeri veel midagi. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
+Esimene osa on ainult vaatamiseks, midagi ei automatiseeri. Eesmärk on teada, kus asjad AWS-i konsoolis on, et hiljem näha, mida kood tegi.
 
 Osa lõpus oled konsoolis sisse loginud, tunned konsooli ülesehitust, regioon on `eu-north-1` ja tead, kus näed masinaid, tulemüüre ja krediiti. Töö käib sinu arvuti brauseris.
 { .osa-algus }
@@ -120,14 +120,14 @@ Kulu ei ilmu sinna kohe: AWS uuendab andmeid mõne tunni järel. Seepärast ei s
 
 ## Osa 2 · Tööriistad ja sisselogimine control'is
 
-Selles osas paigaldad control'i tööriistad ja logid AWS-i sisse. Edaspidi kasutavad OpenTofu ja Terragrunt sama ajutist sessiooni ja koodis ei ole ühtegi võtit.
+Enne koodi on control'i vaja kolme tööriista ja AWS-i sessiooni. Edaspidi kasutavad OpenTofu ja Terragrunt sama ajutist sessiooni ja koodis ei ole ühtegi võtit.
 
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui `aws sts get-caller-identity` näitab sinu kontot ja faili `~/.aws/credentials` ei ole.
 { .osa-algus }
 
 ### 2.1 Haru ja kaust
 
-Selles sammus teed K6 töö jaoks eraldi haru, nagu igal kohtumisel, ja vaatad üle valmis failid, mida praktikumis kasutad.
+Nagu igal kohtumisel, käib töö eraldi harus. Valmis failid tulevad starterist.
 
 Kaust `k06-aws` ja selle valmis failid tulevad starterist.
 
@@ -253,7 +253,7 @@ aws ec2 run-instances --image-id "$AMI" --instance-type t3.micro \
 
 ### 3.3 Kontrolli ja kustuta
 
-Selles sammus kontrollid, et käsitsi tehtud masin töötab, ja kustutad selle, sest osas 4 teed sama masina koodiga.
+Käsitsi tehtud masin peab töötama ja sinna peab saama sisse. Siis kustutad selle, sest osas 4 tuleb sama masin koodist.
 
 Masin käivitub umbes minutiga. Võti `--query` valib väljundist ainult vajalikud väljad.
 
@@ -299,7 +299,7 @@ aws ec2 delete-security-group --group-name k06-kasitsi
 
 ## Osa 4 · Sama masin OpenTofuga
 
-Selles osas teed sama masina koodiga. Masin saab ka kohe veebilehe, ilma et keegi sinna sisse logiks.
+Nüüd tuleb sama masin koodist. Masin saab ka kohe veebilehe, ilma et keegi sinna sisse logiks.
 
 <figure markdown="span">
   ![Võrdlus. Osa 3, käsitsi: käskudega luuakse security group, võtmepaar ja masin; järgmine kord kõik uuesti ja keegi ei näe, mida tehti. Osa 4, koodiga: main.tf, tofu plan näitab ette 6 to add, tofu apply loob grupi, võtme ja masina, user_data paigaldab nginxi ja lehe](assets/k06_aws_tofu.png)
@@ -333,7 +333,7 @@ ls
 
 ### 4.1 Provider ja muutuja
 
-Selles sammus alustad faili `main.tf` ja ütled OpenTofule kaks asja: millise pilvega ta räägib ja mis on sinu masina juures teistsugune kui teistel.
+Fail `main.tf` algab kahest asjast: millise pilvega OpenTofu räägib ja mis on sinu masina juures teistsugune kui teistel.
 
 **Miks:** OpenTofu ise pilvest midagi ei tea. Pilvega räägib **provider**: 4. kohtumisel oli see `bpg/proxmox`, täna `hashicorp/aws`. Plokis `provider "aws"` on regioon, kuhu masin luuakse, ja sildid. `default_tags` paneb sildi `Project = "labseis"` igale ressursile, mille kood loob. Selle sildi järgi leiab koristusskript osas 10 kõik üles, et midagi ei jääks raha kulutama.
 
@@ -516,7 +516,7 @@ tofu apply
 
 ### 4.3 Teine plaan, SSH ja leht
 
-Nüüd kontrollid, kas kõik töötab. Kontrolle on kolm ja igaüks tõendab eri asja:
+Kas kõik töötab? Kontrolle on kolm ja igaüks tõendab eri asja:
 
 - **teine `tofu plan`** peab ütlema `No changes`. See tähendab, et kood ja pilv on kooskõlas: kood kirjeldab täpselt seda, mis pilves on. Sama mõte oli Ansible'is, kus teine käivitus andis `changed=0`;
 - **`ssh`** näitab, et võti jõudis masinasse ja tulemüür laseb sinu aadressilt sisse;
@@ -555,7 +555,7 @@ git commit -m "k06: EC2 OpenTofuga, leht user_data'ga"
 
 ## Osa 5 · Kolimine Terragrunti
 
-Selles osas viid state'i ühte kohta. Seni on state control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi, ja kaks inimest võivad korraga `apply` teha. Ettevõttes on state ühes kohas, krüpteeritud ja lukuga. Projekt algab tihti ühest kaustast ja kolitakse hiljem ümber. Täna teed sama.
+State kolib nüüd control'ist ühte ühisesse kohta. Seni on state control'i kettal. Kui control kaob, ei tea OpenTofu enam, mida ta lõi, ja kaks inimest võivad korraga `apply` teha. Ettevõttes on state ühes kohas, krüpteeritud ja lukuga. Projekt algab tihti ühest kaustast ja kolitakse hiljem ümber. Täna teed sama.
 
 **Terragrunt** on tööriist OpenTofu ümber. See loob state'i bucketi, kirjutab igasse kausta sama `backend` ploki ja käivitab mitu kausta õiges järjekorras ([Terragrunti dokumentatsioon](https://terragrunt.gruntwork.io/docs/)). Koodi kirjutad edasi OpenTofu keeles.
 
@@ -564,7 +564,7 @@ Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masi
 
 ### 5.1 Kaustad
 
-Selles sammus jagad osa 4 koodi kaheks: mall ja koht, kus malli kasutatakse. Nii saab sama koodi hiljem kasutada mitmes keskkonnas.
+Osa 4 kood jaguneb kaheks: mall ja koht, kus malli kasutatakse. Nii saab sama koodi hiljem kasutada mitmes keskkonnas.
 
 Kood läheb kausta `moodulid`: see on mall, mis ei tea, kus seda kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega töötad. Fail `root.hcl` on kõigile ühine.
 
@@ -589,7 +589,7 @@ ls yksik
 
 ### 5.2 Ühine fail
 
-Selles sammus kirjutad faili, mis ütleb kõigile kaustadele korraga, kus state asub. Seni oli state control'i kettal ja ainult sinu käes.
+Üks fail ütleb kõigile kaustadele korraga, kus state asub. Seni oli state control'i kettal ja ainult sinu käes.
 
 `remote_state` ütleb, kus state on. Bucketi nimes on konto number, sest bucketi nimi peab olema unikaalne kogu maailmas. `use_lockfile` paneb state'i kõrvale lukufaili, kuni keegi seda kasutab.
 
@@ -614,7 +614,7 @@ Selles sammus kirjutad faili, mis ütleb kõigile kaustadele korraga, kus state 
 
 ### 5.3 Keskkonna fail
 
-Selles sammus ütled kaustale `live/yksik`, millist moodulit see kasutab ja milliste väärtustega.
+Kaust `live/yksik` vajab oma faili: millist moodulit see kasutab ja milliste väärtustega.
 
 `include` võtab `root.hcl`-i sisse. `source` ütleb, mis moodulit kasutad. `inputs` asendab faili `terraform.tfvars`.
 
@@ -642,7 +642,7 @@ curl -s https://checkip.amazonaws.com
 
 ### 5.4 Bucket ja tühi state
 
-Selles sammus loob Terragrunt S3 bucketi, kuhu state läheb, ja vaatad, mida plaan nüüd ütleb.
+Terragrunt loob S3 bucketi, kuhu state läheb. Vaata hoolikalt, mida plaan pärast seda ütleb.
 
 Lipp `--backend-bootstrap` lubab Terragruntil bucketi luua. Ilma selleta Terragrunt bucketit ei loo, sest bucketi loomine on teadlik samm.
 
@@ -670,7 +670,7 @@ terragrunt plan
 
 ### 5.5 State'i kolimine
 
-Selles sammus viid osa 4 state'i S3-sse, et OpenTofu teaks jälle, et masin on olemas.
+Osa 4 state läheb S3-sse, et OpenTofu teaks jälle, et masin on olemas.
 
 `state push` laadib vana state'i S3-sse.
 
@@ -687,7 +687,7 @@ Konsoolis on nüüd **S3 → Buckets** all bucket `k06-state-…`. Kausta `live/
 
 ### 5.6 Lukk
 
-Selles sammus proovid, et lukk töötab: kaks inimest ei saa korraga sama taristut muuta.
+Lukk peab takistama, et kaks inimest muudavad korraga sama taristut. Proovi seda kahe terminaliga.
 
 Ava teine terminal (VS Code'is **Terminal → Split Terminal**). Esimeses käivita `terragrunt apply` ja ära vasta küsimusele. Teises käivita kohe:
 
@@ -714,7 +714,7 @@ terragrunt plan -lock-timeout=0s
 
 ### 5.7 Vana kaust ja masin ära
 
-Selles sammus koristad: üksikut masinat pole enam vaja, sest osas 6 tuleb selle asemele klaster.
+Üksikut masinat pole enam vaja, osas 6 tuleb selle asemele klaster.
 
 Masinat pole enam vaja. `destroy` kustutab kõik, mida state teab.
 
@@ -732,14 +732,14 @@ git commit -m "k06: üks masin Terragrunti all, state S3-s"
 
 ## Osa 6 · Klaster koodist
 
-Selles osas loob üks käsk tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
+Üks käsk loob tühjale kontole kolm töösõlme, Kubernetese, koormusjaoturi ja Labori seisu kahes keskkonnas. Keegi ei logi masinasse.
 
 Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui `/health` vastab nii tootmises kui ka staging'us `"status":"UP"`.
 { .osa-algus }
 
 ### 6.1 Valmis failid
 
-Selles sammus vaatad üle failid, mis on starteris valmis, et teaksid, mida kood osades 6.2–6.6 kasutab.
+Osa faile on starteris valmis. Vaata need üle, et teaksid, mida kood osades 6.2–6.6 kasutab.
 
 Kaustas `moodulid/klaster` on neli faili, mida ei pea muutma:
 
@@ -756,7 +756,7 @@ Paroolid ei ole koodis ega OpenTofu state'is. Need luuakse klastris ja masinast 
 
 ### 6.2 Provider ja muutujad
 
-Selles sammus alustad klastri moodulit: providerid ja väärtused, mida klaster vajab.
+Klastri moodul algab samamoodi nagu osa 4: providerid ja väärtused, mida klaster vajab.
 
 Teine provider `hashicorp/random` teeb klastri liitumise tokeni. Server ja töösõlmed saavad sama tokeni. `default_tags` paneb igale ressursile kolm silti: projekt, omanik ja tööriist, mis seda haldab.
 
@@ -836,7 +836,7 @@ Teine provider `hashicorp/random` teeb klastri liitumise tokeni. Server ja töö
 
 ### 6.3 Õigused ja tulemüür
 
-Selles sammus annad masinatele õigused ja tulemüüri. SSH-d ei kasutata, haldus käib Session Manageri kaudu.
+Masinad vajavad õigusi ja tulemüüri. SSH-d ei kasutata, haldus käib Session Manageri kaudu.
 
 Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` lubab masinat hallata Session Manageri kaudu, seega SSH-d ja porti 22 pole vaja. Koormusjaotur on internetis ainult sinu IP-le. Klastri masinad räägivad omavahel kõigis portides ja koormusjaoturilt saavad ainult pordid 30080 ja 30081.
 
@@ -920,7 +920,7 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
 
 ### 6.4 Masinad
 
-Selles sammus kirjutad klastri masinad: ühe serveri ja töösõlmed, millel käivituvad k3s ja Labori seis.
+Klastris on üks server ja töösõlmed. Neil käivituvad k3s ja Labori seis.
 
 `templatefile` paneb `server.sh`-i sisse tokeni ja Labori seisu kahe keskkonna failid. Tootmises on rakendust kaks koopiat, staging'us üks. Töösõlmed saavad serveri privaatse aadressi ja sama tokeni.
 
@@ -965,7 +965,7 @@ Selles sammus kirjutad klastri masinad: ühe serveri ja töösõlmed, millel kä
 
 ### 6.5 Koormusjaotur
 
-Selles sammus paned klastri ette koormusjaoturi. See on klastri ainus uks internetti.
+Klastri ette tuleb koormusjaotur. See on klastri ainus uks internetti.
 
 Koormusjaotur saadab pordi 80 päringud tootmise NodePorti (30080) ja pordi 81 päringud staging'u NodePorti (30081). Tervisekontroll küsib iga 10 sekundi järel `/health`. Masin, mis ei vasta, jääb liiklusest välja.
 
@@ -1058,7 +1058,7 @@ tofu fmt -recursive ~/kursus/k06-aws/moodulid
 
 ### 6.6 Keskkond ja apply
 
-Selles sammus kirjutad keskkonna faili ja käivitad klastri. Siit alates klaster töötab ja kulutab krediiti, kuni osas 10 selle kustutad.
+Viimane fail on keskkonna oma, siis käivitub klaster. Siit alates klaster töötab ja kulutab krediiti, kuni osas 10 selle kustutad.
 
 ??? example "Ülesanne: fail `k06-aws/live/klaster/terragrunt.hcl`"
 
@@ -1139,14 +1139,14 @@ git commit -m "k06: klaster Terragrundiga, Labori seis kahes keskkonnas"
 
 ## Osa 7 · Haldus ilma avatud portideta
 
-Selles osas haldad klastrit ilma SSH-ta ja ilma ühegi avatud haldusportita. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
+Klastrit haldad ilma SSH-ta ja ilma ühegi avatud haldusportita. Session Manager teeb rolli õigustega krüpteeritud ühenduse ja iga sessioon jääb AWS-i logisse.
 
 Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme ja Headlampis on nimeruumid production ja staging.
 { .osa-algus }
 
 ### 7.1 Käsurida serveris
 
-Selles sammus logid serverisse Session Manageriga ja vaatad klastrit käsuga `kubectl`. SSH-d ega avatud porti selleks vaja pole.
+Serverisse pääseb Session Manageriga ja klastrit näeb käsuga `kubectl`. SSH-d ega avatud porti selleks vaja pole.
 
 ```bash
 cd ~/kursus/k06-aws/live/klaster
@@ -1171,7 +1171,7 @@ exit
 
 ### 7.2 Headlamp tunneliga
 
-Selles sammus avad Kubernetese veebiliidese Headlamp oma brauseris tunneli kaudu, ilma et ükski port oleks internetti avatud.
+Kubernetese veebiliides Headlamp avaneb sinu brauseris tunneli kaudu, ilma et ükski port oleks internetti avatud.
 
 Tunnel suunab control'i pordi 8080 serveri pordile 30082, kus Headlamp töötab. VS Code näeb, et control'is avati port, ja suunab selle sinu arvutisse (vahekaart **Ports**).
 
@@ -1212,14 +1212,14 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 ## Osa 8 · Rikkekatse
 
-Selles osas kaob üks masin ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
+Üks masin kaob ja vaatad, kas tootmine jääb tööle ilma, et keegi midagi teeks.
 
 Töö käib control'is ja AWS-i konsoolis. Osa on tehtud, kui oled leidnud, miks tootmine masina kadudes maha läks, parandanud selle koodis ja teisel katsel vastab tootmine ka masina kustutamise ajal.
 { .osa-algus }
 
 ### 8.1 Kus koopiad on
 
-Selles sammus vaatad, millistel masinatel rakenduse koopiad töötavad. Seda on vaja teada, sest järgmises sammus kustutad ühe masina.
+Enne rikkekatset tuleb teada, millistel masinatel rakenduse koopiad töötavad, sest järgmises sammus kustutad ühe masina.
 
 Tootmises on kaks `app01` ja kaks `web01` koopiat. Headlampis ava **Map**, vali ülal **Group By: Node**. Või SSM-i käsureal:
 
@@ -1233,7 +1233,7 @@ Tootmises on kaks koopiat. Enne järgmist sammu mõtle läbi, mis juhtub, kui se
 
 ### 8.2 Masin kaob
 
-Selles sammus kustutad meelega ühe klastri masina ja vaatad, kas tootmine jääb tööle.
+Nüüd kustutad meelega ühe klastri masina. Kas tootmine jääb tööle?
 
 AWS-i konsoolis **EC2 → Instances** leia masin, mille **Private IP** on sama mis sõlme nimes. Vali see ja **Instance state → Terminate instance**. Control'is jälgi tootmist:
 
@@ -1257,7 +1257,7 @@ for i in $(seq 1 30); do echo "$(date +%T) $(curl -s -m 5 -o /dev/null -w '%{htt
 
 ### 8.3 Parandus koodis
 
-Selles sammus parandad koodis põhjuse, miks tootmine masina kaoga maha läks, ja proovid uuesti.
+Tootmine läks masina kaoga maha. Põhjus parandatakse koodis ja katse tehakse uuesti.
 
 `topologySpreadConstraints` jagab koopiad eri masinatele. `tolerationSeconds: 30` tõstab pod'i rikkis sõlmelt 30 sekundiga, mitte 5 minutiga.
 
@@ -1318,7 +1318,7 @@ git commit -m "k06: koopiad eri masinatele, rike 30 sekundiga"
 
 ## Osa 9 · Kontroll iga push'iga
 
-Selles osas käivitab iga push GitHubis töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
+Iga push GitHubis käivitab töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
 
 **CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery) tähendab, et kontrollitud muudatus viiakse ise serverisse. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
@@ -1362,7 +1362,7 @@ git push -u origin k06-aws
 
 ### 9.2 Moodulite kontroll
 
-Selles sammus lisad töövoogu kontrolli, mis vaatab iga push'i järel üle sinu OpenTofu koodi.
+Töövoog saab teise töö: see vaatab iga push'i järel üle sinu OpenTofu koodi.
 
 Runner on tühi masin. `actions/checkout` toob koodi, `opentofu/setup-opentofu` paigaldab OpenTofu. `validate` ei vaja AWS-i: see kontrollib koodi, aga ei küsi AWS-ilt midagi. `needs` paneb töö ootama, kuni eelmine on valmis.
 
@@ -1523,7 +1523,7 @@ Enne push'i mõtle läbi, mis juhtub PR-i lehel.
 
 ## Osa 10 · Koristus ja esitamine
 
-Selles osas kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
+Lõpus kustutab kood kõik, mis kood lõi. Kontrollskript vaatab üle kogu konto, sest käsitsi loodud asju OpenTofu ei tea.
 
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, üheksa kontrolli annavad `OK` ja töö on esitatud.
 { .osa-algus }
