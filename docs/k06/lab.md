@@ -307,16 +307,25 @@ OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider
 Töö käib control'is kaustas `~/kursus/k06-aws/yksik`. Osa on tehtud, kui teine `tofu plan` ütleb `No changes` ja `curl` näitab masina lehelt rida `Tere pilvest!`.
 { .osa-algus }
 
-??? tip "Vihje: kontrolli, et oled õiges kaustas ja fail on õige nimega"
+Kontrolli enne iga `tofu` käsku, et oled õiges kaustas:
 
-    Kõik selle osa käsud käivad kaustas `~/kursus/k06-aws/yksik` ja kood on failis `main.tf`.
+```bash
+pwd
+ls
+```
 
-    ```bash
-    pwd
-    ls
+??? success "Oodatav tulemus"
+
+    ```text
+    /home/kasutaja/kursus/k06-aws/yksik
+    main.tf  terraform.tfvars
     ```
 
-    `pwd` näitab `/home/kasutaja/kursus/k06-aws/yksik` ja `ls` näitab faile `main.tf` ja `terraform.tfvars`. Kui `tofu` ütleb `No configuration files`, oled vales kaustas või on faili nimi vale, näiteks `main.tf.txt` või `Main.tf`. Kausta `k06-aws/moodulid` see kood ei lähe, sinna kolid selle alles osas 5.
+    Sammu 4.1 alguses on kaust veel tühi, failid tekivad selle sammu jooksul.
+
+??? warning "Kui `tofu` ütleb `No configuration files`"
+
+    Oled vales kaustas või on faili nimi vale, näiteks `main.tf.txt` või `Main.tf`. Kausta `k06-aws/moodulid` see kood ei lähe, sinna kolid selle alles osas 5.
 
 ### 4.1 Provider ja muutuja
 
