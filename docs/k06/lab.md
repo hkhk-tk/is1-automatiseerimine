@@ -1146,14 +1146,20 @@ Töö käib control'is. Osa on tehtud, kui `kubectl get nodes` näitab 4 sõlme 
 
 ### 7.1 Käsurida serveris
 
-Serverisse pääseb Session Manageriga ja klastrit näeb käsuga `kubectl`. SSH-d ega avatud porti selleks vaja pole.
+4. kohtumisel läksid masinasse SSH-ga: masinal oli port 22 lahti ja control'is oli privaatvõti. Klastri masinatel porti 22 lahti ei ole ja võtit ka pole. Sisse saad ikkagi, sest masinas töötab Session Manageri agent, mis hoiab ise ühendust AWS-iga. Sina küsid AWS-ilt sessiooni oma `aws login` õigustega ja AWS ühendab sind masinaga. Iga sessioon jääb AWS-i logisse: on näha, kes ja millal millisesse masinasse läks.
+
+Esimene käsk võtab state'ist serveri ID ja avab sellega sessiooni. Pärast seda oled serveri käsureal, mitte enam control'is: viip muutub.
 
 ```bash
 cd ~/kursus/k06-aws/live/klaster
 aws ssm start-session --target $(terragrunt output -raw server_id)
 ```
 
-Avanes serveri käsurida. Seal:
+Serveris vaatad klastrit:
+
+- `kubectl get nodes` näitab klastri masinaid ehk sõlmi: üks server ja kolm töösõlme. Kõik peavad olema olekus `Ready`;
+- `kubectl get pods -n production -o wide` näitab tootmise rakendusi ja seda, millises masinas iga koopia töötab. Seda on vaja osas 8;
+- `exit` viib tagasi control'i.
 
 ```bash
 sudo k3s kubectl get nodes
