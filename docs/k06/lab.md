@@ -67,6 +67,22 @@ Neli kohta, mis on täna teisiti kui varasematel kordadel:
 - `tofu` käsud käivad osas 4, alates osast 5 kasutad `terragrunt` käske. Need käivad alati kaustas `live/...`, mitte kaustas `moodulid`;
 - klaster kulutab krediiti osast 6 kuni osa 10 lõpuni. Kui pead pooleli jätma, tee enne ära osa 10 koristus.
 
+!!! warning "Enne alustamist peab olema olemas"
+
+    - **AWS-i konto Free planiga.** Tegid selle enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kui kontot pole, tee seda kohe, kinnitamine võib võtta aega.
+    - **VPN** on ühendatud ja laboritahvel avaneb.
+    - **Control** on VS Code'is avatud ja `ssh` töötab nagu eelmistel kordadel.
+    - **OpenTofu** on 4. kohtumisest paigaldatud: `tofu version` vastab.
+    - **Kaustas `~/kursus`** pole salvestamata muudatusi: `git status` ütleb `nothing to commit`.
+
+??? tip "Kui jääd ajast maha"
+
+    Osad ei ole ühepikkused ja keegi ei pea kõike tunnis valmis saama. Kolm reeglit:
+
+    1. Kui kell on 13.00 ja osa 5 pole valmis, tee osa 5 lõpuni ja alusta klastriga pärast pausi.
+    2. Kui kell on 14.30 ja klaster (osa 6) ei tööta, küsi kohe abi. Ära jäta klastrit üksi tööle.
+    3. Osa 10 koristus tehakse **igal juhul samal päeval**, ka siis, kui osad 7–9 jäid tegemata. Klaster kulutab krediiti seni, kuni see on olemas. Osad 7–9 saad hiljem teha nii, et lood klastri uuesti.
+
 ??? tip "Kui oled eksinud"
 
     Kolm käsku ütlevad, kus oled:
@@ -106,6 +122,11 @@ Konsoolil on igal lehel sama ülemine riba. Vasakul on teenuste menüü (üheksa
 
 AWS-is on üle kahesaja teenuse. Tänases praktikumis kasutad nelja: **EC2** (virtuaalmasinad), **S3** (failide hoidla, kuhu läheb state), **IAM** (kasutajad ja rollid) ja **Systems Manager** (masinate haldus ilma SSH-ta). Ülejäänuid ei pea täna avama.
 
+<figure markdown="span">
+  ![Neli AWS-i teenust: EC2 virtuaalmasinad nagu Proxmoxi VM, S3 failide hoidla kuhu läheb state, IAM kasutajad ja rollid, Systems Manager masinate haldus ilma SSH-ta. EC2 lehe all on ka security group ja koormusjaotur](assets/k06_j_aws_teenused.png)
+  <figcaption>Joonis 6.3. Neli AWS-i teenust, mida täna kasutad (Talvik, 2026).</figcaption>
+</figure>
+
 ### 1.3 Regioon
 
 Kursus kasutab regiooni **Europe (Stockholm) eu-north-1**, sest see on Eestile lähim. Uues konsoolis regiooni valikut ei ole: Free plani konto kasutab ühte regiooni ja see on kirjas brauseri aadressiribal, näiteks `?region=eu-north-1`. Kui aadressis on muu regioon, kirjuta [Küsimustesse](https://github.com/hkhk-tk/is126-arutelu/discussions).
@@ -126,7 +147,7 @@ Ava otsingust **EC2**. Avaneb EC2 ülevaade (**Dashboard**), kus on loetletud se
 
 <figure markdown="span">
   ![EC2 ülevaade: vasakul menüü Instances, Images, Elastic Block Store ja Network and Security. Keskel Resources loetleb masinad, võtmed, tulemüürid ja kettad, all nupp Launch instance ning regiooni käideldavustsoonid. Paremal Account attributes näitab vaikimisi võrku Default VPC](assets/k06_aws_ec2_dashboard.png)
-  <figcaption>Joonis 6.3. EC2 ülevaade. Pildil on regioon Mumbai, sinul on Stockholm.</figcaption>
+  <figcaption>Joonis 6.4. EC2 ülevaade. Pildil on regioon Mumbai, sinul on Stockholm.</figcaption>
 </figure>
 
 Masinate loendis on iga masina kohta rida. Tähtsamad veerud on **Name** (silt `Name`), **Instance ID** (`i-` algusega tunnus, mida käsud kasutavad), **Instance state** (`running`, `stopped`, `terminated`), **Instance type** (masina suurus) ja **Public IPv4 address**.
@@ -227,7 +248,7 @@ Brauseris logid sisse nagu konsooli. Siis vali projekti juures **Sign in** ja **
 
 <figure markdown="span">
   ![AWS-i leht Continue with an active session ja nupp Copy verification code](assets/k06_aws_kinnituskood.png)
-  <figcaption>Joonis 6.4. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
+  <figcaption>Joonis 6.5. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
 </figure>
 
 Kas sisselogimine õnnestus? Esimene käsk küsib AWS-ilt, kes sa oled. Teine näitab, millise regiooniga CLI töötab. Kolmas näitab, mis failid on kaustas `~/.aws`: seal ei tohi olla faili `credentials`, sest see tähendaks püsivat võtit.
@@ -350,7 +371,7 @@ Nüüd tuleb sama masin koodist. Masin saab ka kohe veebilehe, ilma et keegi sin
 
 <figure markdown="span">
   ![Võrdlus. Osa 3, käsitsi: käskudega luuakse security group, võtmepaar ja masin; järgmine kord kõik uuesti ja keegi ei näe, mida tehti. Osa 4, koodiga: main.tf, tofu plan näitab ette 6 to add, tofu apply loob grupi, võtme ja masina, user_data paigaldab nginxi ja lehe](assets/k06_aws_tofu.png)
-  <figcaption>Joonis 6.5. Sama masin käsitsi ja koodiga (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.6. Sama masin käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider: `bpg/proxmox` asemel `hashicorp/aws`. Provider loeb sisselogimise `aws login` sessioonist, nii et koodis ei ole ühtegi võtit.
@@ -611,6 +632,11 @@ Töö käib control'is kaustas `~/kursus/k06-aws`. Osa on tehtud, kui osa 4 masi
 
 Osa 4 kood läheb kausta `moodulid`: see on mall, mis ei tea, kus seda kasutatakse. Kaust `live` ütleb, millise mooduliga ja milliste väärtustega töötad. Fail `root.hcl` on kõigile ühine. Nii saab sama malli hiljem kasutada mitmes keskkonnas.
 
+<figure markdown="span">
+  ![root.hcl on ühine fail, kus on state'i asukoht ja lukk. Iga keskkonna kaustas live on terragrunt.hcl, mis ütleb, millist moodulit kasutada ja millised on väärtused. Moodul kaustas moodulid on OpenTofu kood. State läheb S3 bucketisse, iga keskkond oma failina, kõrval lukufail](assets/k06_j_terragrunt.png)
+  <figcaption>Joonis 6.7. Terragrunti kaustad: ühine fail, keskkonnad ja moodulid, state S3-s (Talvik, 2026).</figcaption>
+</figure>
+
 ```text
 k06-aws/
 ├── root.hcl              ühine: state S3-s, lukk
@@ -756,7 +782,7 @@ terragrunt plan -lock-timeout=0s
 
 <figure markdown="span">
   ![Enne on state fail yksik/terraform.tfstate control'is, lukuta. terragrunt state push viib selle S3 bucketisse k06-state-<konto>, seadistus on root.hcl-is ja use_lockfile = true. Kui terminalis 1 käib terragrunt apply, saab terminal 2 plan'i peale vea Error acquiring the state lock](assets/k06_t_terragrunt_state.png)
-  <figcaption>Joonis 6.6. State liigub control'ist S3-sse ja saab luku (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.8. State liigub control'ist S3-sse ja saab luku (Talvik, 2026).</figcaption>
 </figure>
 
 ### 5.7 Vana kaust ja masin ära
@@ -810,7 +836,7 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
 ??? example "Ülesanne: fail `k06-aws/moodulid/klaster/main.tf`, algus"
 
     ```hcl title="k06-aws/moodulid/klaster/main.tf"
-    terraform {
+    terraform {  # (1)!
       required_providers {
         aws = {
           source  = "hashicorp/aws"
@@ -824,11 +850,11 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
     }
 
     provider "aws" {
-      region = "eu-north-1"
+      region = "eu-north-1"  # (2)!
       default_tags {
         tags = {
           Project   = "labseis"
-          Owner     = var.omanik
+          Owner     = var.omanik  # (3)!
           ManagedBy = "terragrunt"
         }
       }
@@ -844,7 +870,7 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
       type        = string
     }
 
-    variable "toosolmed" {
+    variable "toosolmed" {  # (4)!
       description = "Töösõlmede nimed"
       type        = set(string)
       default     = ["too1", "too2", "too3"]
@@ -860,16 +886,16 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
       type        = string
     }
 
-    resource "random_password" "k3s" {
+    resource "random_password" "k3s" {  # (5)!
       length  = 32
       special = false
     }
 
-    data "aws_ssm_parameter" "ubuntu" {
+    data "aws_ssm_parameter" "ubuntu" {  # (6)!
       name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
     }
 
-    data "aws_vpc" "vaikimisi" {
+    data "aws_vpc" "vaikimisi" {  # (7)!
       default = true
     }
 
@@ -881,6 +907,14 @@ Lisaks AWS-ile on teine provider `hashicorp/random`. See teeb juhusliku tokeni, 
     }
     ```
 
+    1. Koodil on kaks providerit: AWS ja random. `init` laadib need alla.
+    2. Kõik ressursid luuakse Stockholmi.
+    3. Iga ressurss saab sildiks sinu GitHubi nime. Nii on kontol näha, kelle oma see on.
+    4. Töösõlmede nimed. Kolm nime tähendab kolme masinat.
+    5. Klastri liitumise token: 32 juhuslikku märki. Ainult selle tokeniga masin pääseb klastrisse.
+    6. Küsib uusima Ubuntu AMI-i numbri, nagu osas 3.2. `data` ainult loeb, midagi ei looda.
+    7. Kasutab AWS-i vaikimisi võrku, mida nägid osas 1.4. Uut võrku ei looda.
+
 ### 6.3 Õigused ja tulemüür
 
 Masinad vajavad õigusi ja tulemüüri.
@@ -890,7 +924,7 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
 ??? example "Ülesanne: lisa `main.tf`-i lõppu"
 
     ```hcl title="k06-aws/moodulid/klaster/main.tf"
-    resource "aws_iam_role" "masin" {
+    resource "aws_iam_role" "masin" {  # (1)!
       name = "k06-masin"
       assume_role_policy = jsonencode({
         Version = "2012-10-17"
@@ -904,7 +938,7 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
 
     resource "aws_iam_role_policy_attachment" "ssm" {
       role       = aws_iam_role.masin.name
-      policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"  # (2)!
     }
 
     resource "aws_iam_instance_profile" "masin" {
@@ -912,7 +946,7 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
       role = aws_iam_role.masin.name
     }
 
-    resource "aws_security_group" "lb" {
+    resource "aws_security_group" "lb" {  # (3)!
       name        = "k06-lb"
       description = "K6 koormusjaotur"
     }
@@ -939,20 +973,20 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
       ip_protocol       = "-1"
     }
 
-    resource "aws_security_group" "klaster" {
+    resource "aws_security_group" "klaster" {  # (4)!
       name        = "k06-klaster"
       description = "K6 k3s klaster"
     }
 
     resource "aws_vpc_security_group_ingress_rule" "sisemine" {
       security_group_id            = aws_security_group.klaster.id
-      referenced_security_group_id = aws_security_group.klaster.id
+      referenced_security_group_id = aws_security_group.klaster.id  # (5)!
       ip_protocol                  = "-1"
     }
 
     resource "aws_vpc_security_group_ingress_rule" "nodeport" {
       security_group_id            = aws_security_group.klaster.id
-      referenced_security_group_id = aws_security_group.lb.id
+      referenced_security_group_id = aws_security_group.lb.id  # (6)!
       ip_protocol                  = "tcp"
       from_port                    = 30080
       to_port                      = 30081
@@ -964,6 +998,13 @@ Masinad saavad **rolli**, mitte võtme. Roll `AmazonSSMManagedInstanceCore` luba
       ip_protocol       = "-1"
     }
     ```
+
+    1. Roll, mida EC2 masin tohib kasutada. Masinale ei anta ühtegi võtit.
+    2. Need õigused lubavad Session Manageril masinat hallata. Seda kasutad osas 7.
+    3. Koormusjaoturi tulemüür: sisse ainult sinu IP-lt, pordid 80 ja 81.
+    4. Klastri masinate tulemüür.
+    5. Klastri masinad räägivad omavahel kõigis portides.
+    6. Koormusjaoturilt tulevad ainult pordid 30080 ja 30081. Porti 22 pole, SSH-d ei kasutata.
 
 ### 6.4 Masinad
 
@@ -980,10 +1021,10 @@ Skriptidesse on vaja panna väärtused, mis selguvad alles koodi käivitamisel. 
       iam_instance_profile        = aws_iam_instance_profile.masin.name
       vpc_security_group_ids      = [aws_security_group.klaster.id]
       user_data_replace_on_change = true
-      user_data = templatefile("${path.module}/server.sh", {
+      user_data = templatefile("${path.module}/server.sh", {  # (1)!
         token      = random_password.k3s.result
-        production = templatefile("${path.module}/labseis.yaml.tftpl", { ns = "production", replicas = 2, nodeport = 30080, owner = var.image_owner, tag = var.image_tag })
-        staging    = templatefile("${path.module}/labseis.yaml.tftpl", { ns = "staging", replicas = 1, nodeport = 30081, owner = var.image_owner, tag = var.image_tag })
+        production = templatefile("${path.module}/labseis.yaml.tftpl", { ns = "production", replicas = 2, nodeport = 30080, owner = var.image_owner, tag = var.image_tag })  # (2)!
+        staging    = templatefile("${path.module}/labseis.yaml.tftpl", { ns = "staging", replicas = 1, nodeport = 30081, owner = var.image_owner, tag = var.image_tag })  # (3)!
         headlamp   = file("${path.module}/headlamp.yaml")
       })
 
@@ -993,7 +1034,7 @@ Skriptidesse on vaja panna väärtused, mis selguvad alles koodi käivitamisel. 
     }
 
     resource "aws_instance" "too" {
-      for_each                    = var.toosolmed
+      for_each                    = var.toosolmed  # (4)!
       ami                         = data.aws_ssm_parameter.ubuntu.value
       instance_type               = "t3.small"
       iam_instance_profile        = aws_iam_instance_profile.masin.name
@@ -1001,7 +1042,7 @@ Skriptidesse on vaja panna väärtused, mis selguvad alles koodi käivitamisel. 
       user_data_replace_on_change = true
       user_data = templatefile("${path.module}/too.sh", {
         token  = random_password.k3s.result
-        server = aws_instance.server.private_ip
+        server = aws_instance.server.private_ip  # (5)!
       })
 
       tags = {
@@ -1009,6 +1050,12 @@ Skriptidesse on vaja panna väärtused, mis selguvad alles koodi käivitamisel. 
       }
     }
     ```
+
+    1. `templatefile` loeb skripti `server.sh` ja paneb sinna allolevad väärtused. Masin käivitab skripti esimesel käivitusel.
+    2. Labori seis tootmisse: kaks koopiat, NodePort 30080.
+    3. Labori seis staging'usse: üks koopia, NodePort 30081.
+    4. Üks masin iga nime kohta muutujas `toosolmed`: too1, too2, too3.
+    5. Töösõlm saab serveri aadressi, et klastriga liituda. Seepärast luuakse server enne töösõlmi.
 
 ### 6.5 Koormusjaotur
 
@@ -1019,7 +1066,7 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
 ??? example "Ülesanne: lisa `main.tf`-i lõppu"
 
     ```hcl title="k06-aws/moodulid/klaster/main.tf"
-    resource "aws_lb" "tere" {
+    resource "aws_lb" "tere" {  # (1)!
       name               = "k06-tere"
       load_balancer_type = "application"
       security_groups    = [aws_security_group.lb.id]
@@ -1027,10 +1074,10 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
     }
 
     locals {
-      masinad = merge({ server = aws_instance.server.id }, { for k, m in aws_instance.too : k => m.id })
+      masinad = merge({ server = aws_instance.server.id }, { for k, m in aws_instance.too : k => m.id })  # (2)!
     }
 
-    resource "aws_lb_target_group" "production" {
+    resource "aws_lb_target_group" "production" {  # (3)!
       name     = "k06-production"
       port     = 30080
       protocol = "HTTP"
@@ -1048,7 +1095,7 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
       port             = 30080
     }
 
-    resource "aws_lb_listener" "http" {
+    resource "aws_lb_listener" "http" {  # (4)!
       load_balancer_arn = aws_lb.tere.arn
       port              = 80
       protocol          = "HTTP"
@@ -1076,7 +1123,7 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
       port             = 30081
     }
 
-    resource "aws_lb_listener" "staging" {
+    resource "aws_lb_listener" "staging" {  # (5)!
       load_balancer_arn = aws_lb.tere.arn
       port              = 81
       protocol          = "HTTP"
@@ -1086,7 +1133,7 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
       }
     }
 
-    output "url" {
+    output "url" {  # (6)!
       value = "http://${aws_lb.tere.dns_name}"
     }
 
@@ -1098,6 +1145,13 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
       value = aws_instance.server.id
     }
     ```
+
+    1. Koormusjaotur ise. `application` tähendab, et see saab aru HTTP-päringutest.
+    2. Kõigi nelja masina ID-d ühes loendis, et koormusjaotur saadaks liiklust kõigile.
+    3. Sihtrühm: kuhu tootmise päringud lähevad. Tervisekontroll küsib iga 10 sekundi järel `/health`.
+    4. Kuulab porti 80 ja saadab päringud tootmise sihtrühma.
+    5. Port 81 läheb staging'usse.
+    6. Aadress, mille avad brauseris. Käsk `terragrunt output -raw url` näitab seda.
 
 Moodul on valmis. `tofu fmt` joondab koodi ühtlaseks, sama kontrolli teeb hiljem ka töövoog osas 9.
 
@@ -1179,7 +1233,7 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
 
 <figure markdown="span">
   ![Labori seis tootmises: pealkiri Minu labori seis, demoõppija nimi ja IS1-26, tabel Tulemusi veel pole, all labori-seis 1.1.0](assets/k06_laboriseis.png)
-  <figcaption>Joonis 6.7. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
+  <figcaption>Joonis 6.9. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
 Klaster töötab. Salvesta kood ja `/health` vastuste logi Giti. Logi on tõend, mida Classroom 50 kontrollib.
@@ -1236,7 +1290,7 @@ Sinna pääseb **tunneliga**. Session Manager suunab control'i pordi 8080 server
 
 <figure markdown="span">
   ![Brauser avab localhost:8080. Control'is hoiab aws ssm tunnelit lahti, ühendus käib AWS Session Manageri kaudu serveri porti 30082, kus töötab Headlamp ainult lugemiseks. SSH-porti pole avatud](assets/k06_t_ssm_tunnel.png)
-  <figcaption>Joonis 6.8. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.10. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
 </figure>
 
 Käsk avab tunneli ja jääb tööle. Ära sulge seda terminali, kuni Headlampi kasutad.
@@ -1260,7 +1314,7 @@ Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on ole
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
-  <figcaption>Joonis 6.9. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
+  <figcaption>Joonis 6.11. Token on üks pikk rida, mis algab eyJ. Kopeeri see ilma reavahetusteta.</figcaption>
 </figure>
 
 ??? success "Oodatav tulemus"
@@ -1325,7 +1379,7 @@ Siis teed katse uuesti ja võrdled tulemust.
 
 <figure markdown="span">
   ![Enne parandust on mõlemad app01 koopiad masinas too1. Kui too1 kustutatakse, on tootmine umbes 5 minutit maas. Pärast parandust on app01 koopiad eri masinates, teine koopia vastab ja 30 sekundi pärast tõstetakse pod'id ümber. Parandus tehakse koodis ja rakendatakse terragrunt apply'ga](assets/k06_t_rikkekatse.png)
-  <figcaption>Joonis 6.10. Rikkekatse enne ja pärast koopiate jaotamist (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.12. Rikkekatse enne ja pärast koopiate jaotamist (Talvik, 2026).</figcaption>
 </figure>
 
 ??? example "Ülesanne: `labseis.yaml.tftpl`, Deployment'ides `app01` ja `web01`"
@@ -1397,6 +1451,11 @@ Seni käivitasid kontrolle ise: `tofu fmt`, `tofu validate`, `plan`. Nüüd teeb
 
 Fail kaustas `.github/workflows` on **töövoog**. **Sündmus** (`on: push`) ütleb, millal töövoog käivitub. **Töö** (`jobs`) käivitub GitHubi masinas ehk **runneris**. **Sammud** (`steps`) on töö käsud järjest. Esimene töövoog on meelega lihtne: üks töö, mis trükib nalja. Nii näed, et töövoog käivitub, enne kui hakkad sellele kontrolle lisama.
 
+<figure markdown="span">
+  ![Sündmus push käivitab töövoo k06-ci.yml. Töövoos on kolm tööd: nali, tofu ja skann. Igas töös on sammud: lilla on valmis action (uses), tumesinine on käsk (run). Tööd käivad järjest needs abil](assets/k06_j_gha_moisted.png)
+  <figcaption>Joonis 6.13. Töövoog, mille selles osas ehitad: sündmus, kolm tööd ja nende sammud (Talvik, 2026).</figcaption>
+</figure>
+
 ??? example "Ülesanne: fail `.github/workflows/k06-ci.yml`"
 
     ```yaml title=".github/workflows/k06-ci.yml"
@@ -1435,6 +1494,11 @@ git push -u origin k06-aws
 Nali näitas, et töövoog käivitub. Nüüd saab töövoog teise töö, mis vaatab üle sinu OpenTofu koodi: kas see on vormistatud ja kas see on kehtiv.
 
 Runner on iga kord tühi masin. Seepärast toob esimene samm `actions/checkout` sinna koodi ja teine `opentofu/setup-opentofu` paigaldab OpenTofu. `validate` ei vaja AWS-i: see kontrollib koodi ega küsi AWS-ilt midagi, nii et töövoog ei vaja ühtegi võtit. `needs` paneb töö ootama, kuni eelmine töö on valmis.
+
+<figure markdown="span">
+  ![Iga töö saab uue puhta virtuaalmasina ubuntu-latest. Töö nali kestab 4 sekundit, tofu 23 ja skann 27. needs paneb tööd järjekorda. Pärast tööd masin kustutatakse, nii et fail, mille üks töö lõi, teises töös ei ole](assets/k06_j_runner.png)
+  <figcaption>Joonis 6.14. Iga töö käib eraldi puhtas runneris (Talvik, 2026).</figcaption>
+</figure>
 
 ??? example "Ülesanne: lisa `jobs:` alla töö `tofu`"
 
@@ -1475,6 +1539,11 @@ Enne push'i mõtle läbi, milline töö ebaõnnestub ja millise sammu juures.
 `fmt` ja `validate` kontrollivad, kas kood on korrektne. Kas see on ka turvaline, need ei kontrolli. **Checkov** on staatilise analüüsi tööriist. See loeb OpenTofu koodi ja võrdleb seda sadade reeglitega, näiteks kas ketas on krüpteeritud või kas port on maailmale avatud. Checkov AWS-i poole ei pöördu ja võtmeid ei vaja, sest see kontrollib ainult faile.
 
 Iga reegel on kujul `CKV_AWS_<number>`. Iga leitud viga võib kas koodis parandada või põhjendusega erandiks märkida. Erand ilma põhjuseta peidab vea. Põhjusega erand on otsus, mida teine inimene saab üle vaadata.
+
+<figure markdown="span">
+  ![Push või pull request käivitab töövoo, töövoog käivitab skännerid: SonarQube, GitHub code scanning, Checkov, secret scanning ja Dependabot. Leid on muudatustaotluses faili ja rea juures ning kontroll on punane](assets/k06_j_skann.png)
+  <figcaption>Joonis 6.15. Skännerid töövoos. Täna kasutad Checkovi (Talvik, 2026).</figcaption>
+</figure>
 
 ??? example "Ülesanne: lisa `jobs:` alla töö `skann`"
 
@@ -1610,7 +1679,7 @@ Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõ
 
 <figure markdown="span">
   ![Kaks rida. Käsitsi: loo konsoolis, kasuta, otsi üles ja kustuta ükshaaval, midagi jääb ununema. Koodiga: apply, kasuta, destroy, state on tühi ja kõik on läinud](assets/k06_t_elutsykkel.png)
-  <figcaption>Joonis 6.11. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
+  <figcaption>Joonis 6.16. Koristamine käsitsi ja koodiga (Talvik, 2026).</figcaption>
 </figure>
 
 ??? note "Tabel 6.2. Mis maksab Stockholmis umbes tunnis"
