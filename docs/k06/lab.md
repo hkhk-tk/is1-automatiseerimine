@@ -230,6 +230,8 @@ Brauseris logid sisse nagu konsooli. Siis vali projekti juures **Sign in** ja **
   <figcaption>Joonis 6.4. Kopeeri kood ja kleebi see control'i terminali. Koodi ei saadeta kellelegi teisele.</figcaption>
 </figure>
 
+Kas sisselogimine õnnestus? Esimene käsk küsib AWS-ilt, kes sa oled. Teine näitab, millise regiooniga CLI töötab. Kolmas näitab, mis failid on kaustas `~/.aws`: seal ei tohi olla faili `credentials`, sest see tähendaks püsivat võtit.
+
 ```bash
 aws sts get-caller-identity
 aws configure get region
@@ -615,6 +617,8 @@ k06-aws/
 ├── moodulid/yksik/       osa 4 kood
 └── live/yksik/           kasutab moodulit, annab väärtused
 ```
+
+Käsud teevad kaks uut kausta ja tõstavad osa 4 koodi kausta `moodulid/yksik`. `git mv` tõstab faili nii, et Git teab, et see on sama fail uues kohas. State jääb esialgu vanasse kausta, see kolib alles sammus 5.5.
 
 ```bash
 cd ~/kursus/k06-aws
@@ -1095,6 +1099,8 @@ Koormusjaotur saadab pordi 80 päringud tootmisse (NodePort 30080) ja pordi 81 p
     }
     ```
 
+Moodul on valmis. `tofu fmt` joondab koodi ühtlaseks, sama kontrolli teeb hiljem ka töövoog osas 9.
+
 ```bash
 tofu fmt -recursive ~/kursus/k06-aws/moodulid
 ```
@@ -1176,6 +1182,8 @@ Ava brauseris aadress `$URL/s/demo-kati-token`. Ilma lõputa küsib Labori seis 
   <figcaption>Joonis 6.7. Labori seis töötab AWS-is koormusjaoturi taga.</figcaption>
 </figure>
 
+Klaster töötab. Salvesta kood ja `/health` vastuste logi Giti. Logi on tõend, mida Classroom 50 kontrollib.
+
 ```bash
 cd ~/kursus
 git add k06-aws/moodulid/klaster/main.tf k06-aws/live/klaster k06-aws/logid/klaster.txt
@@ -1230,6 +1238,8 @@ Sinna pääseb **tunneliga**. Session Manager suunab control'i pordi 8080 server
   ![Brauser avab localhost:8080. Control'is hoiab aws ssm tunnelit lahti, ühendus käib AWS Session Manageri kaudu serveri porti 30082, kus töötab Headlamp ainult lugemiseks. SSH-porti pole avatud](assets/k06_t_ssm_tunnel.png)
   <figcaption>Joonis 6.8. Headlamp SSM-tunneli kaudu, ilma avatud pordita (Talvik, 2026).</figcaption>
 </figure>
+
+Käsk avab tunneli ja jääb tööle. Ära sulge seda terminali, kuni Headlampi kasutad.
 
 ```bash
 aws ssm start-session --target $(terragrunt output -raw server_id) \
@@ -1343,6 +1353,8 @@ terragrunt plan
 
     Server ja töösõlmed asendatakse (`must be replaced`), sest `user_data` muutus. Masinat ei parandata, see tehakse uuesti. Koos sellega luuakse ka kustutatud masin uuesti.
 
+Rakenda muudatus. Teine käsk ootab, kuni tootmine vastab jälle `UP`, ja trükib vahepeal `ootan`.
+
 ```bash
 terragrunt apply
 until curl -s $URL/health | grep -q '"status":"UP"'; do sleep 15; echo ootan; done
@@ -1361,6 +1373,8 @@ Klaster on uus, seega korda 8.1 ja 8.2: leia masin, kus on üks `app01`, kustuta
     ??? success "Vastus"
 
         Tootmine läheb maha, kuni andmebaas teises masinas käivitub. Kahe koopiaga rakendus ei aita, kui andmebaas on üks. Ettevõttes kasutatakse selleks hallatud andmebaasi, näiteks AWS RDS mitmes käideldavustsoonis.
+
+Salvesta parandus Giti.
 
 ```bash
 cd ~/kursus
@@ -1402,6 +1416,8 @@ Fail kaustas `.github/workflows` on **töövoog**. **Sündmus** (`on: push`) üt
             run: curl -sf https://api.chucknorris.io/jokes/random | jq -r .value
     ```
 
+Töövoo fail peab olema repositooriumi juurkaustas `.github/workflows`, muidu GitHub seda ei leia. `nano` avab faili, kleebi sinna ülesande sisu. Push käivitab töövoo esimest korda.
+
 ```bash
 mkdir -p .github/workflows
 nano .github/workflows/k06-ci.yml
@@ -1439,6 +1455,8 @@ Runner on iga kord tühi masin. Seepärast toob esimene samm `actions/checkout` 
               done
     ```
 
+Iga push käivitab töövoo uuesti. Vaata GitHubis vahekaardilt **Actions**, et töö `tofu` on roheline.
+
 ```bash
 git commit -am "k06: töövoog kontrollib mooduleid"
 git push
@@ -1471,6 +1489,8 @@ Iga reegel on kujul `CKV_AWS_<number>`. Iga leitud viga võib kas koodis paranda
           - name: Checkov
             run: checkov -d k06-aws --framework terraform --compact --quiet
     ```
+
+Push käivitab töövoo nüüd kolme tööga. Oota, kuni kõik on läbi, ja ava töö `skann` logi.
 
 ```bash
 git commit -am "k06: turvaskänn"
@@ -1528,6 +1548,8 @@ Töövoos asenda Checkovi käsu võtmed konfiguratsioonifailiga:
           - name: Checkov
             run: checkov -d k06-aws --config-file k06-aws/.checkov.yaml
 ```
+
+Vorminda kood, salvesta parandused ja erandite fail ning tee push. Töövoog kontrollib kõik uuesti.
 
 ```bash
 tofu fmt -recursive k06-aws/moodulid
