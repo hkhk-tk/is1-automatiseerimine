@@ -512,6 +512,12 @@ tofu apply
 
 ### 4.3 Teine plaan, SSH ja leht
 
+Nüüd kontrollid, kas kõik töötab. Kontrolle on kolm ja igaüks tõendab eri asja:
+
+- **teine `tofu plan`** peab ütlema `No changes`. See tähendab, et kood ja pilv on kooskõlas: kood kirjeldab täpselt seda, mis pilves on. Sama mõte oli Ansible'is, kus teine käivitus andis `changed=0`;
+- **`ssh`** näitab, et võti jõudis masinasse ja tulemüür laseb sinu aadressilt sisse;
+- **`curl`** näitab, et `user_data` tegi oma töö: nginx on paigaldatud ja leht on olemas.
+
 ```bash
 tofu plan
 ssh -o StrictHostKeyChecking=accept-new ubuntu@$(tofu output -raw ip) hostname
