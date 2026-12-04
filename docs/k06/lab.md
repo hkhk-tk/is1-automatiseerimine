@@ -386,7 +386,15 @@ tofu validate
 
 ### 4.2 Security group, võti ja masin
 
-Iga osa käsitsi tehtud tööst on nüüd üks plokk. Security group'i reeglid on eraldi ressursid: üks lubab SSH, teine HTTP sinu aadressilt ja kolmas lubab masinal internetti minna. Kui security group luuakse konsoolis, lisab AWS väljamineva reegli ise. OpenTofu provider selle reegli eemaldab, nii et koodis peab kõik lubatu kirjas olema. Ressursi argumendid leiad [provider'i dokumentatsioonist](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance). Sama töö samm-sammult on ka HashiCorpi ametlikus õpetuses [Create infrastructure](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-create): käsk `terraform` on seal sama, mis meil `tofu`.
+Nüüd kirjutad koodiks sama, mida osas 3 tegid käsitsi: tulemüür, võti ja masin. Iga käsitsi tehtud samm on koodis üks plokk.
+
+**Tulemüür.** Security group'i iga reegel on eraldi plokk:
+
+- SSH ainult sinu aadressilt, et saaksid masinasse sisse logida;
+- HTTP ainult sinu aadressilt, et näeksid masina lehte;
+- väljuv liiklus, et masin saaks internetist nginxi alla laadida. Konsool lisab selle reegli ise, OpenTofu mitte. Kui see koodist puudub, jääb nginx paigaldamata.
+
+Iga ploki võimalikud argumendid on [provider'i dokumentatsioonis](https://search.opentofu.org/provider/hashicorp/aws/latest/docs/resources/instance). Sama töö samm-sammult on HashiCorpi õpetuses [Create infrastructure](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-create), seal on käsk `terraform` meie `tofu` asemel.
 
 ??? example "Ülesanne: security group ja reeglid `main.tf`-i lõppu"
 
@@ -419,7 +427,13 @@ Iga osa käsitsi tehtud tööst on nüüd üks plokk. Security group'i reeglid o
     }
     ```
 
-AMI-i leiab data source samast SSM-i parameetrist nagu käsk 3.2-s. **`user_data`** on skript, mille masin käivitab esimesel käivitusel: see paigaldab nginxi ja kirjutab lehe. Nii on masin kohe veebiserver ja Ansible'it pole vaja. `user_data_replace_on_change` ütleb, et skripti muutmisel tehakse uus masin, sest töötav masin seda skripti uuesti ei käivita.
+**Masin.** Masinale on vaja kolme asja:
+
+- Ubuntu tõmmist ehk **AMI**-t. Selle numbri küsib kood samast kohast nagu käsk osas 3.2;
+- sinu avalikku võtit, et saaksid SSH-ga sisse logida;
+- käivitusskripti **`user_data`**. Masin käivitab selle esimesel käivitusel: skript paigaldab nginxi ja kirjutab lehe „Tere pilvest!“. Nii on masin kohe veebiserver ja Ansible'it pole vaja.
+
+`user_data_replace_on_change` tähendab: kui skripti muudad, tehakse uus masin, sest töötav masin skripti uuesti ei käivita.
 
 ??? example "Ülesanne: AMI, võti ja masin `main.tf`-i lõppu"
 
@@ -456,7 +470,7 @@ AMI-i leiab data source samast SSM-i parameetrist nagu käsk 3.2-s. **`user_data
     }
     ```
 
-Enne käsku mõtle läbi: mitu ressurssi plaan lisab?
+Koodis on meelega üks viga. Enne käsku mõtle läbi: mitu ressurssi plaan lisab?
 
 ```bash
 tofu fmt
@@ -464,7 +478,7 @@ tofu plan
 tofu apply
 ```
 
-Plaan ütleb `Plan: 6 to add, 0 to change, 0 to destroy.`: security group, kolm reeglit, võti ja masin. Data source ei ole ressurss. `apply` aga ebaõnnestub. Loe veateadet.
+Plaan ütleb `Plan: 6 to add, 0 to change, 0 to destroy.`: security group, kolm reeglit, võti ja masin. AMI-i päring ei ole ressurss, see ainult loeb andmeid. `apply` aga ebaõnnestub. Loe veateadet ja leia põhjus.
 
 ??? question "Leia põhjus"
 
@@ -474,7 +488,7 @@ Plaan ütleb `Plan: 6 to add, 0 to change, 0 to destroy.`: security group, kolm 
 
         `InvalidParameterValue: Invalid value 't3.mirco' for InstanceType`: masina tüübi nimes on kirjaviga, õige on `t3.micro`. `plan` ei leidnud viga, sest provider ei tea kõiki AWS-i masinatüüpe ette. Viga tuli AWS-ist alles loomise ajal. Security group, reeglid ja võti jõuti luua ja need on state'is.
 
-Paranda failis `t3.mirco` kujule `t3.micro` ja käivita uuesti. Enne käsku mõtle läbi: mitu ressurssi plaan nüüd lisab?
+Paranda viga failis `main.tf` ja käivita uuesti. Enne käsku mõtle läbi: mitu ressurssi plaan nüüd lisab?
 
 ```bash
 tofu apply
