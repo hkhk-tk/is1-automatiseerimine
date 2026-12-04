@@ -56,7 +56,7 @@ Konto tegid enne tundi [AWS-i konto juhendi](aws-konto.md) järgi. Kaks sõna, m
 
 ### 1.1 Logi konsooli sisse
 
-Konsool on AWS-i veebiliides. Kõike, mida konsoolis teha saab, saab teha ka käsurealt või koodist, sest iga nupuvajutus on tegelikult päring AWS-i API-le. Praktikumis kasutad konsooli peamiselt vaatamiseks: masinad ja tulemüürid loob kood, konsoolist kontrollid, et need tekkisid ja hiljem ka kadusid.
+Konsool on AWS-i veebiliides. Kõike, mida konsoolis teha saab, saab teha ka käsurealt või koodist, sest iga nupuvajutus on tegelikult päring AWS-i API-le.
 
 Ava <https://console.aws.amazon.com> ja logi sisse samal viisil nagu konto loomisel: e-posti aadressiga, Google'i või GitHubiga. Nuppu **IAM user** ära kasuta, see on vanade kontode jaoks, kus on eraldi kasutajad.
 
@@ -67,15 +67,15 @@ Ava <https://console.aws.amazon.com> ja logi sisse samal viisil nagu konto loomi
 
 ### 1.2 Konsooli ülesehitus
 
-Konsoolil on igal lehel sama ülemine riba. Vasakul on teenuste menüü (üheksast täpist koosnev nupp), keskel otsing ja paremal regioon ning konto menüü. Otsingu avab ka klahvikombinatsioon **Alt+S**: kirjuta teenuse nimi, näiteks `EC2`, ja vajuta Enter.
+Konsoolil on igal lehel sama ülemine riba. Vasakul on teenuste menüü (üheksast täpist koosnev nupp), keskel otsing ja paremal konto menüü. Otsingu avab ka klahvikombinatsioon **Alt+S**: kirjuta teenuse nimi, näiteks `EC2`, ja vajuta Enter.
 
 AWS-is on üle kahesaja teenuse. Tänases praktikumis kasutad nelja: **EC2** (virtuaalmasinad), **S3** (failide hoidla, kuhu läheb state), **IAM** (kasutajad ja rollid) ja **Systems Manager** (masinate haldus ilma SSH-ta). Ülejäänuid ei pea täna avama.
 
 ### 1.3 Regioon
 
-Vali paremas ülanurgas regioon **Europe (Stockholm) eu-north-1**. Stockholm on Eestile lähim AWS-i regioon ja kursus kasutab ainult seda.
+Kursus kasutab regiooni **Europe (Stockholm) eu-north-1**, sest see on Eestile lähim. Uues konsoolis regiooni valikut ei ole: Free plani konto kasutab ühte regiooni ja see on kirjas brauseri aadressiribal, näiteks `?region=eu-north-1`. Kui aadressis on muu regioon, kirjuta [Küsimustesse](https://github.com/hkhk-tk/is126-arutelu/discussions).
 
-Enamik teenuseid on regiooni piires: Stockholmis loodud masin, ketas ja tulemüür on näha ainult siis, kui konsoolis on valitud Stockholm. Mõni teenus on kogu konto peale ühine, näiteks IAM ja arveldus. Nende lehel on regiooni asemel kirjas **Global**.
+Enamik teenuseid on regiooni piires: Stockholmis loodud masin, ketas ja tulemüür on näha ainult Stockholmi regioonis. Mõni teenus on kogu konto peale ühine, näiteks IAM ja arveldus. Nende lehel on regiooni asemel kirjas **Global**.
 
 ??? question "Kontrolli ennast"
 
@@ -83,7 +83,7 @@ Enamik teenuseid on regiooni piires: Stockholmis loodud masin, ketas ja tulemü�
 
     ??? success "Vastus"
 
-        Konsoolis on valitud teine regioon. Vaata paremat ülanurka.
+        Masin loodi teises regioonis, kui konsool näitab. Vaata aadressiribalt `region=` ja käsureal `aws configure get region`.
 
 ### 1.4 EC2 leht
 
@@ -180,7 +180,7 @@ aws --version; session-manager-plugin --version; tofu version | head -1; terragr
 
 AWS CLI, OpenTofu ja Terragrunt teevad pilves midagi sinu nimel, seega peavad nad teadma, kes sa oled ja mida sa tohid. Varem tehti selleks püsiv võti: kaks pikka rida failis `~/.aws/credentials`, mis kehtisid aastaid. Kui selline fail satub Giti või lekib muul moel, saab võõras sinu kontol masinaid luua.
 
-`aws login` töötab teisiti. Sa logid sisse brauseris, samamoodi nagu konsooli, ja CLI saab **ajutise sessiooni**, mis aegub mõne tunni pärast ise. Kettale ei jää ühtegi võtit. OpenTofu ja Terragrunt kasutavad hiljem sama sessiooni.
+`aws login` töötab teisiti. Sa logid sisse brauseris, samamoodi nagu konsooli, ja CLI saab **ajutise sessiooni**, mis aegub mõne tunni pärast ise. Kettale ei jää ühtegi võtit.
 
 Control'is pole brauserit, seepärast on käsul võti `--remote`: see trükib aadressi, mille avad oma arvuti brauseris. Brauser annab koodi, mille kleebid tagasi control'i terminali. Esimesel korral küsib CLI regiooni: kirjuta `eu-north-1`.
 
@@ -203,7 +203,7 @@ ls ~/.aws/
 
 ??? success "Oodatav tulemus"
 
-    `Arn` lõpeb `assumed-role/AccountFullAccessRole/…` ja regioon on `eu-north-1`. Kaustas `~/.aws/` on `config` ja `login`, aga faili `credentials` ei ole: püsivat võtit kettal pole. OpenTofu ja Terragrunt kasutavad sama sessiooni, eraldi profiili pole vaja.
+    `Arn` lõpeb `assumed-role/AccountFullAccessRole/…` ja regioon on `eu-north-1`. Kaustas `~/.aws/` on `config` ja `login`, aga faili `credentials` ei ole: püsivat võtit kettal pole.
 
 ??? warning "Kui hiljem tuleb `ExpiredToken` või `Your session has expired`"
 
@@ -217,14 +217,12 @@ ls ~/.aws/
 
 Ka siin ei automatiseeri veel midagi. Ühe masina tegemine AWS CLI käskudega näitab, kui palju samme see võtab ja mida pead ise meeles pidama.
 
-**EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**). Käsitsi tegemine näitab, mis on vaja ja kui palju käske see võtab.
+**EC2** on AWS-i virtuaalmasinate teenus ja üks masin on **instance**. Masina loomiseks on vaja nelja asja: tulemüüri reegleid (**security group**), SSH-võtit, operatsioonisüsteemi malli (**AMI**) ja masina suurust (**instance type**).
 
 Töö käib control'is. Osa on tehtud, kui `ssh ubuntu@<avalik IP> hostname` vastab ja masin on lõpuks kustutatud.
 { .osa-algus }
 
 ### 3.1 Security group
-
-Osas 3 teed ühe masina käsitsi, käsk käsu haaval. Eesmärk on näha, kui palju samme üks masin vajab ja mida kõike peab meeles pidama. Osas 4 teeb sama töö kood.
 
 Esimene samm on tulemüür, sest masin luuakse selle sisse. AWS-is nimetatakse masina tulemüüri **security group**'iks. Vaikimisi on kogu sissetulev liiklus keelatud ja sina lubad ainult selle, mida vaja on: täna port 22 ehk SSH. Lubad selle ainult oma avalikult IP-aadressilt, sest kui port on avatud kogu internetile, algavad võõrad sisselogimiskatsed juba mõne minuti pärast. Kõik kooli masinad on internetis ühe aadressi taga ja `checkip` näitab seda aadressi.
 
@@ -267,7 +265,7 @@ aws ec2 run-instances --image-id "$AMI" --instance-type t3.micro \
 
 Käsitsi tehtud masin peab töötama ja sinna peab saama sisse. Masin käivitub umbes minutiga. Esimene käsk näitab masina olekut ja avalikku IP-aadressi, võti `--query` valib pikast väljundist ainult need väljad. Teine käsk logib SSH-ga sisse ja küsib masina nime.
 
-Seejärel kustutad masina, sest osas 4 tuleb sama masin koodist. Kustutamine on sama tähtis kui loomine: unustatud masin töötab edasi ja kulutab krediiti.
+Seejärel kustutad masina, sest osas 4 tuleb sama masin koodist.
 
 ```bash
 aws ec2 describe-instances --filters Name=tag:Name,Values=k06-kasitsi \
@@ -279,7 +277,7 @@ ssh -o StrictHostKeyChecking=accept-new ubuntu@<avalik IP> hostname
 
     Tabelis on olek `running` ja avalik IP. `ssh` vastab hostinimega kujul `ip-172-31-...`. EC2 Ubuntu kasutaja on `ubuntu`, mitte `kasutaja`.
 
-Kustuta kõigepealt security group ja seejärel masin. Enne käsku mõtle läbi: kas AWS lubab kustutada tulemüüri, mida töötav masin kasutab?
+Proovi esmalt kustutada security group, kuigi masin veel töötab. Enne käsku mõtle läbi: kas AWS lubab kustutada tulemüüri, mida töötav masin kasutab?
 
 ```bash
 aws ec2 delete-security-group --group-name k06-kasitsi
@@ -323,31 +321,11 @@ OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider
 Töö käib control'is kaustas `~/kursus/k06-aws/yksik`. Osa on tehtud, kui teine `tofu plan` ütleb `No changes` ja `curl` näitab masina lehelt rida `Tere pilvest!`.
 { .osa-algus }
 
-Kontrolli enne iga `tofu` käsku, et oled õiges kaustas:
-
-```bash
-pwd
-ls
-```
-
-??? success "Oodatav tulemus"
-
-    ```text
-    /home/kasutaja/kursus/k06-aws/yksik
-    main.tf  terraform.tfvars
-    ```
-
-    Sammu 4.1 alguses on kaust veel tühi, failid tekivad selle sammu jooksul.
-
-??? warning "Kui `tofu` ütleb `No configuration files`"
-
-    Oled vales kaustas või on faili nimi vale, näiteks `main.tf.txt` või `Main.tf`. Kausta `k06-aws/moodulid` see kood ei lähe, sinna kolid selle alles osas 5.
-
 ### 4.1 Provider ja muutuja
 
 Fail `main.tf` algab kahest asjast: millise pilvega OpenTofu räägib ja mis on sinu masina juures teistsugune kui teistel.
 
-OpenTofu ise pilvest midagi ei tea. Pilvega räägib **provider**: 4. kohtumisel oli see `bpg/proxmox`, täna `hashicorp/aws`. Plokis `provider "aws"` on regioon, kuhu masin luuakse, ja sildid. `default_tags` paneb sildi `Project = "labseis"` igale ressursile, mille kood loob. Selle sildi järgi leiab koristusskript osas 10 kõik üles, et midagi ei jääks raha kulutama.
+OpenTofu ise pilvest midagi ei tea, pilvega räägib **provider**. Plokis `provider "aws"` on regioon, kuhu masin luuakse, ja sildid. `default_tags` paneb sildi `Project = "labseis"` igale ressursile, mille kood loob. Selle sildi järgi leiab koristusskript osas 10 kõik üles, et midagi ei jääks raha kulutama.
 
 Teiseks on vaja kaht väärtust, mis on igal õppijal erinevad. Need on **muutujad**:
 
@@ -399,6 +377,24 @@ tofu validate
 ??? success "Oodatav tulemus"
 
     `init` laadib provider'i `hashicorp/aws` ja `validate` ütleb `Success!`.
+
+Enne järgmist sammu kontrolli, et oled õiges kaustas ja mõlemad failid on olemas:
+
+```bash
+pwd
+ls
+```
+
+??? success "Oodatav tulemus"
+
+    ```text
+    /home/kasutaja/kursus/k06-aws/yksik
+    main.tf  terraform.tfvars
+    ```
+
+??? warning "Kui `tofu` ütleb `No configuration files`"
+
+    Oled vales kaustas või on faili nimi vale, näiteks `main.tf.txt` või `Main.tf`. Kausta `k06-aws/moodulid` see kood ei lähe, sinna kolid selle alles osas 5.
 
 ### 4.2 Security group, võti ja masin
 
