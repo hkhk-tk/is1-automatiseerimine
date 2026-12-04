@@ -1561,7 +1561,7 @@ OpenTofu teab aga ainult neid asju, mis on tema state'is. Kui oled vahepeal mida
 Töö käib control'is kaustas `~/kursus`. Osa on tehtud, kui koristusskript lõpeb reaga `TULEMUS: tasulisi jääke pole`, üheksa kontrolli annavad `OK` ja töö on esitatud.
 { .osa-algus }
 
-Pilves maksab iga ressurss iga tunni eest, ka siis, kui seda keegi ei kasuta. Proxmoxis võttis unustatud masin ainult mälu.
+4. kohtumisel Proxmoxis oli unustatud masin väike mure: kooli serverid on juba ostetud ja masin võttis ainult serveri mälu ja kettaruumi. Pilves maksad iga masina, ketta ja koormusjaoturi eest iga tunni eest, mil see olemas on, ka siis, kui keegi seda ei kasuta. Free planil läheb see krediidist maha.
 
 <figure markdown="span">
   ![Kaks rida. Käsitsi: loo konsoolis, kasuta, otsi üles ja kustuta ükshaaval, midagi jääb ununema. Koodiga: apply, kasuta, destroy, state on tühi ja kõik on läinud](assets/k06_t_elutsykkel.png)
