@@ -145,7 +145,11 @@ ls k06-aws k06-aws/moodulid/klaster
 
 ### 2.2 Paigalda tööriistad
 
-Käsk `aws login` on AWS CLI versioonis 2.32 ja uuemates. Ubuntu pakett on vanem, seepärast paigaldad CLI [AWS-i juhendi](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) järgi. SSM-i plugin teeb tunneli masinasse ilma SSH-ta ([Session Manageri plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-debian-and-ubuntu.html)). Terragrunt on üks programm ([paigaldus](https://terragrunt.gruntwork.io/docs/getting-started/install/)).
+Control'i on vaja kolme tööriista:
+
+- **AWS CLI** on AWS-i käsurida. Sisselogimise käsk `aws login` on alles versioonis 2.32, Ubuntu paketis on vanem versioon. Seepärast paigaldad CLI otse AWS-ist ([AWS CLI paigaldusjuhend](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)).
+- **Session Manageri plugin** lubab käsul `aws ssm` avada masinasse käsurea või tunneli ilma SSH-ta. Seda vajad osas 7 ([plugina paigaldusjuhend](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-debian-and-ubuntu.html)).
+- **Terragrunt** on üks käivitatav fail, mille laadid GitHubist alla. Seda vajad alates osast 5 ([Terragrundi paigaldusjuhend](https://terragrunt.gruntwork.io/docs/getting-started/install/)).
 
 ```bash
 cd /tmp
