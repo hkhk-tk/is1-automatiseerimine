@@ -149,7 +149,7 @@ Control'i on vaja kolme tööriista:
 
 - **AWS CLI** on AWS-i käsurida. Sisselogimise käsk `aws login` on alles versioonis 2.32, Ubuntu paketis on vanem versioon. Seepärast paigaldad CLI otse AWS-ist ([AWS CLI paigaldusjuhend](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)).
 - **Session Manageri plugin** lubab käsul `aws ssm` avada masinasse käsurea või tunneli ilma SSH-ta. Seda vajad osas 7 ([plugina paigaldusjuhend](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-debian-and-ubuntu.html)).
-- **Terragrunt** on üks käivitatav fail, mille laadid GitHubist alla. Seda vajad alates osast 5 ([Terragrundi paigaldusjuhend](https://terragrunt.gruntwork.io/docs/getting-started/install/)).
+- **Terragrunt** on tööriist OpenTofu ümber. See hoiab state'i asukoha ühes failis ja käivitab mitu kausta õiges järjekorras. Seda vajad alates osast 5. Paigaldamiseks laadid GitHubist alla ühe faili ja paned selle kausta `/usr/local/bin` ([Terragrundi paigaldusjuhend](https://terragrunt.gruntwork.io/docs/getting-started/install/)).
 
 ```bash
 cd /tmp
