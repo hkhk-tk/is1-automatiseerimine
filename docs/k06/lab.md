@@ -307,6 +307,17 @@ OpenTofu kood on sama ülesehitusega nagu 4. kohtumisel. Vahetub ainult provider
 Töö käib control'is kaustas `~/kursus/k06-aws/yksik`. Osa on tehtud, kui teine `tofu plan` ütleb `No changes` ja `curl` näitab masina lehelt rida `Tere pilvest!`.
 { .osa-algus }
 
+??? tip "Vihje: kontrolli, et oled õiges kaustas ja fail on õige nimega"
+
+    Kõik selle osa käsud käivad kaustas `~/kursus/k06-aws/yksik` ja kood on failis `main.tf`.
+
+    ```bash
+    pwd
+    ls
+    ```
+
+    `pwd` näitab `/home/kasutaja/kursus/k06-aws/yksik` ja `ls` näitab faile `main.tf` ja `terraform.tfvars`. Kui `tofu` ütleb `No configuration files`, oled vales kaustas või on faili nimi vale, näiteks `main.tf.txt` või `Main.tf`. Kausta `k06-aws/moodulid` see kood ei lähe, sinna kolid selle alles osas 5.
+
 ### 4.1 Provider ja muutuja
 
 `default_tags` lisab sildid igale ressursile, mille kood loob. Silt `Project = "labseis"` aitab koristusskriptil kõik üles leida. Muutuja `my_ip` hoiab sinu IP-aadressi, mis läheb tulemüüri reeglisse. Muutuja `ssh_public_key` ütleb, kus on control'i avalik võti.
