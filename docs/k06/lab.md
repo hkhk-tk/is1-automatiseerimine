@@ -1337,7 +1337,7 @@ git commit -m "k06: koopiad eri masinatele, rike 30 sekundiga"
 
 Iga push GitHubis käivitab töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
 
-**CI** (continuous integration) tähendab, et iga muudatus kontrollitakse kohe automaatselt. **CD** (continuous delivery ja deployment) tähendab, et kontrollitud muudatus on valmis serverisse minema või läheb sinna ise. Täna teed CI, 7. kohtumisel CD. **GitHub Actions** on GitHubi CI: fail kaustas `.github/workflows/` ütleb, mida teha, kui juhtub sündmus. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
+Mis on CI ja CD ning kuidas GitHub Actions töötab, on lahti seletatud [loengu osas 1](loeng.md#1-tootab-minu-arvutis). Siin teed CI ise. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
 Töö käib control'is kaustas `~/kursus` ja GitHubi veebis. Osa on tehtud, kui töövoo **K6 CI** kõik kolm tööd on rohelised ja haru `main` on kaitstud.
 { .osa-algus }
