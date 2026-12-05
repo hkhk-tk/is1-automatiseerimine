@@ -1357,6 +1357,28 @@ Brauseris on klastri **main** juures olek **Authentication required**. Klõpsa k
     - Control'is peab port vastama. Käsk `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/` uues terminalis peab trükkima `200`.
     - VS Code'i vahekaardil **Ports** peab olema rida 8080. Ava aadress veerust **Forwarded Address**, mitte peast kirjutatud `localhost:8080`.
 
+??? warning "Kui ühes arvutis töötab ja teises mitte"
+
+    Põhjus on siis selles arvutis, mitte klastris. Windowsis kontrolli PowerShellis kolme asja.
+
+    Kas port 8080 on juba kasutusel. Tühi vastus tähendab, et port on vaba.
+
+    ```powershell
+    netstat -ano | findstr ":8080"
+    ```
+
+    Kas tunnel vastab ilma brauserita. Vastus `200` tähendab, et tunnel töötab ja viga on brauseris.
+
+    ```powershell
+    curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8080/
+    ```
+
+    Kas brauser kasutab puhverserverit. Kui vastus ei ole `Direct access`, proovi teist brauserit või aadressi `http://127.0.0.1:8080`.
+
+    ```powershell
+    netsh winhttp show proxy
+    ```
+
 **Teine viis ilma VS Code'ita** on SSH-tunnel oma arvutist control'i. Tunneli käsk control'is jääb tööle nagu enne.
 
 1. Ava oma arvutis uus terminal. Windowsis sobib PowerShell.
