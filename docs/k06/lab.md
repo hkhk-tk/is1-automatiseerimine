@@ -1504,6 +1504,8 @@ Runner on iga kord tühi masin. Seepärast toob esimene samm `actions/checkout` 
   <figcaption>Joonis 6.14. Iga töö käib eraldi puhtas runneris (Talvik, 2026).</figcaption>
 </figure>
 
+Töö `nali` jääb failis alles. Uus töö `tofu` läheb faili lõppu, töö `nali` alla, ja algab sama taandega nagu `nali`. Kui `nali` kustutada, ei käivitu töövoog üldse, sest `needs: nali` viitab tööle, mida enam ei ole.
+
 ??? example "Ülesanne: lisa `jobs:` alla töö `tofu`"
 
     ```yaml title=".github/workflows/k06-ci.yml"
@@ -1524,6 +1526,10 @@ Runner on iga kord tühi masin. Seepärast toob esimene samm `actions/checkout` 
     ```
 
 Iga push käivitab töövoo uuesti. Vaata GitHubis vahekaardilt **Actions**, et töö `tofu` on roheline.
+
+??? failure "Kui käivituse nimi on faili tee ja töid ei ole"
+
+    Kui vahekaardil **Actions** on käivituse nimeks `.github/workflows/k06-ci.yml` ja selle all pole ühtegi tööd, on töövoo fail vigane. Kõige sagedamini on töö `nali` failist kustutatud või on uue töö taane vale. Failis peab `jobs:` all olema kolm tööd samal taandel: `nali`, `tofu` ja hiljem `skann`.
 
 ```bash
 git commit -am "k06: töövoog kontrollib mooduleid"
@@ -1548,6 +1554,8 @@ Iga reegel on kujul `CKV_AWS_<number>`. Iga leitud viga võib kas koodis paranda
   ![Push või pull request käivitab töövoo, töövoog käivitab skännerid: SonarQube, GitHub code scanning, Checkov, secret scanning ja Dependabot. Leid on muudatustaotluses faili ja rea juures ning kontroll on punane](assets/k06_j_skann.png)
   <figcaption>Joonis 6.15. Skännerid töövoos. Täna kasutad Checkovi (Talvik, 2026).</figcaption>
 </figure>
+
+Ka see töö läheb faili lõppu. Tööd `nali` ja `tofu` jäävad alles.
 
 ??? example "Ülesanne: lisa `jobs:` alla töö `skann`"
 
