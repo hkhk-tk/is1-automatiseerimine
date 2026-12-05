@@ -33,6 +33,26 @@ Kui sama koodi muudab mitu inimest, tuleb nende muudatused kokku panna. Seda nim
 
 Töövooga näeb see välja nii: arendaja teeb push'i, GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond. Kõiki automaatseid samme koos nimetatakse **töövooks** (pipeline, varem ka konveier). Mõte on sama, mis 1. kohtumisel Ansible'iga: käsitsi tehtud sammud kirjutatakse koodiks, mida saab üle vaadata ja mis käib iga kord ühtemoodi.
 
+CI leiab vead, mida oma arvutis ei märka ([TalTech, pideva integratsiooni sissejuhatus](https://materials.pages.taltech.ee/icd0011/materials/build-tools/ci-cd)).
+
+- **„Minu masinas töötab“ vead.** CI server on puhas keskkond, kus ei ole ühe arendaja seadeid ega vanu faile.
+- **Unustatud failid.** Fail, mis jäi commit'imata, on arendaja kaustas olemas, aga CI-s mitte, ja ehitus ebaõnnestub kohe.
+- **Versioonikonfliktid.** Kui kahel arendajal on arvutis sama tööriista eri versioon, näitab CI, millist versiooni projekt tegelikult vajab.
+- **Katkised ühendamised.** Kaks haru võivad kumbki eraldi töötada, aga koos mitte. CI kontrollib ühendatud tulemust.
+
+CI ei asenda kontrolli oma arvutis. Viis minutit töövoo tulemust oodata on aeglasem kui sama käsk enne push'i ise käivitada. CI on turvavõrk.
+
+### Töövoo etapid
+
+Tüüpiline töövoog koosneb neljast etapist ([TalTech, CI/CD töövoog](https://materials.pages.taltech.ee/icd0011/materials/deployment/ci-cd-pipeline/)).
+
+1. **Ehitus** (build). Lähtekood kompileeritakse ja sõltuvused tuuakse kohale.
+2. **Testimine** (test). Käivitatakse ühiktestid, integratsioonitestid ja muud kontrollid.
+3. **Pakendamine** (package). Luuakse paigaldatav artefakt, näiteks Dockeri tõmmis.
+4. **Paigaldus** (deploy). Artefakt viiakse sihtkeskkonda ja käivitatakse uus versioon.
+
+Järgmine etapp käivitub ainult siis, kui eelmine õnnestus. Ebaõnnestunud test peatab töövoo enne paigaldust. Kaks esimest etappi on CI ja kaks viimast CD.
+
 <figure markdown="span">
   ![CI/CD neli etappi: lähtekood (Git, GitHub, GitLab), ehitus ja test (GitHub Actions, Maven, Trivy), väljalase (Docker, ghcr.io), paigaldus (OpenTofu, Kubernetes, Argo CD). CI katab etapid 1–2. Pidev tarne katab 1–3 ja tootmisse paigaldab inimene. Pidev paigaldus katab kõik neli automaatselt](assets/k06_t_cicd_kaardid.png)
   <figcaption>Joonis 6.1. CI, pidev tarne ja pidev paigaldus (Talvik, 2026).</figcaption>
@@ -51,6 +71,49 @@ jobs:
 ```
 
 Ülesehitus on sama mis Ansible'i playbook'il: playbook vastab töövoole, play tööle, `hosts:` runnerile ja moodul action'ile. Pikem selgitus on [lisaloengus](../ci/loeng.md).
+
+### Salajased väärtused
+
+Töövoog vajab sageli paroole, API võtmeid ja tokeneid. Need ei tohi sattuda lähtekoodi, Gitis olevatesse konfiguratsioonifailidesse ega töövoo logidesse, sest kõik Giti lisatu jääb ajalukku alles ka pärast kustutamist. GitHubis on selleks hoidla, mille leiab repositooriumi seadetest **Settings → Secrets and variables → Actions → Repository secrets**. Töövoos viidatakse väärtusele nime järgi ja GitHub peidab selle logides automaatselt. GitLabis on sama asi nimega CI/CD Variables.
+
+```yaml
+- name: Logi registrisse
+  run: docker login ghcr.io -u kasutaja -p ${{ secrets.REGISTRI_TOKEN }}
+```
+
+### Muudatustaotlus ja main haru
+
+Hästi üles ehitatud töövoog käivitab eri etapid sõltuvalt sellest, mis selle käivitas.
+
+- **Muudatustaotlus** (pull request). Käivituvad ainult ehitus ja testid. Paigaldust ei toimu, sest muudatus ei ole veel üle vaadatud.
+- **Push main harusse.** Käivituvad ehitus, testid, pakendamine ja paigaldus. Kood on üle vaadatud ja ühendatud, seega võib selle paigaldada.
+
+```yaml
+on:
+  pull_request:
+    branches: [main]      # kontroll enne ühendamist
+  push:
+    branches: [main]      # pärast ühendamist
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'   # paigaldus ainult main harust
+```
+
+### Ebaõnnestunud töövoo silumine
+
+Töövood lähevad katki ja see on tavaline. Vea leiab repositooriumi vahelehelt **Actions**, kus tuleb valida ebaõnnestunud käivitus, selle seest ebaõnnestunud töö ja siis ebaõnnestunud samm. Veateade on tavaliselt logi viimastel ridadel.
+
+1. **Loe veateadet.** Paljud vead ütlevad probleemi otse välja, näiteks `permission denied` või `command not found`.
+2. **Korda sama käsku oma masinas.** Kui see ebaõnnestub ka seal, on viga koodis ja töövoog tegi oma töö õigesti.
+3. **Vaata, mis muutus.** Kui töövoog varem töötas, näitab `git diff` viimase õnnestunud commit'i ja praeguse vahel sageli põhjuse.
+4. **Ära peida ebastabiilset sammu uuesti proovimise taha.** Kui töövoog vahel õnnestub ja vahel mitte, tuleb leida põhjus.
+
+| Veateade | Tõenäoline põhjus |
+|---|---|
+| `Permission denied` | skriptil puudub käivitusõigus või kasutajal pole õigust |
+| `command not found` | tööriist ei ole runneris paigaldatud, sest iga töö algab tühjas masinas |
+| Testid õnnestuvad oma arvutis, aga mitte töövoos | kõvasti sisse kirjutatud rada või puuduv keskkonnamuutuja |
 
 Siin on kerge eksida ühes kohas: CI ei ole GitHub Actions. Tööriista seadistamine on nähtav töö ja seetõttu tundub, et CI on olemas, kui repositooriumis on töövoog. Tegelikult on CI tava. Kui harud elavad nädalaid ja ebaõnnestunud kontrolli keegi ei vaata, on töövoog olemas, aga pidevat integratsiooni ei ole. Sama tava toimib ka GitLab CI või Jenkinsiga.
 
@@ -87,6 +150,30 @@ Töövoog kontrollib vormingut ja süntaksit, käivitab testid ja turvaskänni n
   ![Töövoo neli kontrolli (süntaks, testid, turvaskänn, tõmmis) peatavad igaüks ühe vea. Andmebaas avatud internetti, vale masinatüüp ja loogikaviga lähevad läbi, sest nende jaoks kontrolli pole. Need leiab teine inimene, kes loeb koodi ja plaani](assets/k06_t_kontrolli_piirid.png)
   <figcaption>Joonis 6.2. Töövoog peatab ainult vead, mille jaoks on kontroll kirjutatud (Talvik, 2026).</figcaption>
 </figure>
+
+### Testide tüübid
+
+Töövoog kontrollib koodi testidega. Testida saab käsitsi, kui inimene proovib rakenduse ise läbi, või automaatselt, kui sama kontroll on kirjutatud skriptiks. Töövoog saab käivitada ainult automaatteste. Terminid on võetud andmekaitse ja infoturbe leksikonist [AKIT](https://akit.cyber.ee/), sulgudes on ingliskeelne vaste.
+
+| Tüüp | Mida kontrollib | Millal käivitub | Kestus | Tööriistad |
+|---|---|---|---|---|
+| Staatiline analüüs (static analysis) | loeb koodi seda käivitamata, leiab kirjavead ja ohtlikud seaded | iga push'i järel esimesena | sekundid | SonarQube, ShellCheck, Checkov |
+| Üksuste testimine ehk ühiktest (unit test) | üks funktsioon eraldi | iga push'i järel | sekundid | pytest, JUnit, Jest |
+| Integratsioonitestimine (integration test) | mitu osa koos, näiteks rakendus ja andmebaas | iga push'i või muudatustaotluse järel | minutid | Testcontainers, Docker Compose |
+| Otsast lõpuni test (end-to-end test) | kogu rakendus kasutaja pilgu läbi | enne paigaldust staging'us | kümned minutid | Playwright, Selenium |
+| Proovitestimine ehk suitsutest (smoke test) | kas rakendus pärast paigaldust vastab | kohe pärast paigaldust | sekundid | curl, lühike skript |
+| Koormustestimine (load test) | kas rakendus peab vastu paljudele kasutajatele korraga | enne suurt väljalaset | tunnid | k6, JMeter |
+
+**Regressioonitestimine** (regression test) tähendab, et pärast iga muudatust käivitatakse kõik varasemad testid uuesti, et näha, kas uus muudatus lõhkus midagi, mis enne töötas. Töövoog teeb just seda. Töövoos on iga tööriist üks samm.
+
+```yaml
+- run: pytest                                   # üksuste testid
+- run: checkov -d k06-aws                       # staatiline analüüs
+- uses: SonarSource/sonarqube-scan-action@v5    # SonarQube
+- run: curl -f https://minu-rakendus.ee/health  # proovitest pärast paigaldust
+```
+
+Taristu koodil funktsioone ei ole, seepärast on praktikumi töövoos vormingu ja süntaksi kontroll ning staatiline analüüs.
 
 Teine nõue kontrollile on kiirus. Kui tulemust tuleb oodata pool tundi, hakkavad inimesed muudatusi kokku koguma ja kontrollist mööda minema. **Testpüramiid** soovitab palju väikeseid ja kiireid teste, vähem teenuste koostööd kontrollivaid teste ning väga vähe aeglaseid teste, mis käivad läbi kogu kasutaja tee ([Martin Fowler, Test Pyramid](https://www.martinfowler.com/bliki/TestPyramid.html)).
 
@@ -149,6 +236,20 @@ Muudatuse serverisse jõudmiseks on kaks teed, mida 5. kohtumisel nähti. **Push
 ??? info "Süvenemiseks: tarnimisest GitOpsini"
 
     2009\. aastal toimus Belgias Gentis esimene DevOpsDays ([DevOpsDays](https://devopsdays.org/about/)), kust levis mõte, et arendajad ja administraatorid vastutavad tarne eest koos. 2010. aastal kirjeldasid Humble ja Farley töövoogu, mis viib muudatuse commit'ist tootmiseni. 2017. aastal tõi Weaveworks käibele mõiste GitOps.
+
+### Paigaldusvõimalused
+
+Valmis rakendus vajab masinat, kus töötada. Laias plaanis on kolm võimalust ([TalTech, paigaldusvõimalused](https://materials.pages.taltech.ee/icd0011/materials/deployment/deployment-options)).
+
+| Tegur | Serverless | Renditud virtuaalmasin | Oma riistvara |
+|---|---|---|---|
+| Halduskoormus | väike | keskmine | suur |
+| Kontroll keskkonna üle | väike | suur | täielik |
+| Kulu väikese liiklusega | väike, päringupõhine | kindel kuutasu | püsikulu ja seadmete ost |
+| Oma lisatarkvara | ei | jah | jah |
+| Skaleerimine | automaatne | käsitsi või automaatne | käsitsi |
+
+Serverless-mudelis käivitab pilvepakkuja koodi siis, kui tuleb päring, ja serverit kasutaja ei näe. Renditud virtuaalmasina puhul hoiab pakkuja riistvara ja võrku ning kõik alates operatsioonisüsteemist jääb kasutaja hallata. Oma riistvara annab täieliku kontrolli, aga ka rikked, elekter ja varukoopiad on enda vastutus. Kooli Proxmox on oma riistvara. Praktikumis renditakse virtuaalmasinad AWS-ist Stockholmi regioonist `eu-north-1`. Sama teenust pakuvad Microsoft Azure, Google Cloud ja väiksemad pakkujad nagu Hetzner, Zone ja Pilvio.
 
 Seni oli juttu rakendusest. Mis juhtub, kui töövoog muudab hoopis pilve?
 

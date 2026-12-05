@@ -1440,7 +1440,7 @@ git commit -m "k06: koopiad eri masinatele, rike 30 sekundiga"
 
 Iga push GitHubis käivitab töövoo, mis kontrollib, et kood on vormis ja kehtiv, enne kui keegi seda pilves käivitab.
 
-Mis on CI ja CD ning kuidas GitHub Actions töötab, on lahti seletatud [loengu osas 1](loeng.md#1-tootab-minu-arvutis). Siin teed CI ise. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
+Mis on CI ja CD ning kuidas GitHub Actions töötab, on lahti seletatud [loengu osas 1](loeng.md#1-tootab-minu-arvutis). Mis tüüpi teste on olemas ja millal neid kasutatakse, on [loengu osas 2](loeng.md#testide-tuubid). Siin teed CI ise. Sama tööriist kontrollib su töid juba siis, kui teed tag'i ja Classroom 50 annab tulemuse.
 
 Töö käib control'is kaustas `~/kursus` ja GitHubi veebis. Osa on tehtud, kui töövoo **K6 CI** kõik kolm tööd on rohelised ja haru `main` on kaitstud.
 { .osa-algus }
@@ -1488,6 +1488,10 @@ git push -u origin k06-aws
 ??? success "Oodatav tulemus"
 
     GitHubis vahekaardil **Actions** on käivitus **K6 CI**, töö `nali` on roheline ja sammu logis on üks nali.
+
+??? failure "Kui töö on punane"
+
+    Ava vahekaardil **Actions** punane käivitus, selle seest punane töö ja punane samm. Veateade on logi viimastel ridadel. Loe see läbi ja käivita sama käsk control'is. Kui käsk ebaõnnestub ka seal, on viga failis ja töövoog tegi oma töö õigesti. Levinud veateated ja nende põhjused on [loengus](loeng.md#ebaonnestunud-toovoo-silumine).
 
 ### 9.2 Moodulite kontroll
 
