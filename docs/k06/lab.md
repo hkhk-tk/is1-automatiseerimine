@@ -748,9 +748,20 @@ Käsk `state push` laadib vana state'i kaustast `yksik` S3-sse. Pärast seda tea
 Nii kolitakse state ka ettevõtetes. Taristu jääb puutumata, muutub ainult koht, kus state'i hoitakse.
 
 ```bash
-terragrunt state push ../../yksik/terraform.tfstate
+cd ~/kursus/k06-aws/live/yksik
+terragrunt state push ~/kursus/k06-aws/yksik/terraform.tfstate
 terragrunt plan
 ```
+
+Vana state'i tee on kirjas täispikkuses, sest Terragrunt käivitab OpenTofu oma vahekaustas `.terragrunt-cache` ja suhteline tee, näiteks `../../yksik`, ei viiks sealt õigesse kohta.
+
+??? warning "Kui tuleb `no such file or directory` või `Cannot read statefile`"
+
+    Vana state'i fail ei ole seal, kust käsk seda otsib. Kontrolli käsuga `ls ~/kursus/k06-aws/yksik/terraform.tfstate`, et fail on olemas, ja kasuta käsus sama täispikka teed. Kui faili pole, siis ära kausta `yksik` uuesti ära loo, vaid küsi koolitajalt.
+
+??? warning "Kui Terragrunt ütleb, et `terragrunt.hcl` puudub"
+
+    Oled vales kaustas. Käsk `pwd` peab näitama `~/kursus/k06-aws/live/yksik`. Seal peab olema fail `terragrunt.hcl` sammust 5.3 ja kaks kausta kõrgemal fail `root.hcl` sammust 5.2.
 
 ??? success "Oodatav tulemus"
 
