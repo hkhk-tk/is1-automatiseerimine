@@ -1357,12 +1357,24 @@ Brauseris on klastri **main** juures olek **Authentication required**. Klõpsa k
     - Control'is peab port vastama. Käsk `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/` uues terminalis peab trükkima `200`.
     - VS Code'i vahekaardil **Ports** peab olema rida 8080. Ava aadress veerust **Forwarded Address**, mitte peast kirjutatud `localhost:8080`.
 
-??? tip "Kui sa ei kasuta VS Code'i"
+**Teine viis ilma VS Code'ita** on SSH-tunnel oma arvutist control'i. Tunneli käsk control'is jääb tööle nagu enne.
 
-    Ava oma arvutis uus terminal ja tee SSH-tunnel control'i. Asenda aadress oma control'i IP-ga ja jäta terminal lahti. Siis avaneb brauseris `http://localhost:8080`.
+1. Ava oma arvutis uus terminal. Windowsis sobib PowerShell.
+2. Käivita käsk oma control'i aadressiga ja jäta aken lahti.
+3. Ava brauseris `http://localhost:8080`.
+
+```bash
+ssh -L 8080:localhost:8080 kasutaja@192.168.125.X
+```
+
+Liiklus käib siis kolmes lõigus. Sinu arvuti port 8080 läheb SSH-ga control'i porti 8080 ja sealt viib Session Manager selle serveri porti 30082, kus töötab Headlamp.
+
+??? warning "Kui sinu arvutis on port 8080 juba kasutusel"
+
+    Vali vasakule teine number, näiteks 9090, ja ava brauseris `http://localhost:9090`.
 
     ```bash
-    ssh -L 8080:localhost:8080 kasutaja@192.168.125.X
+    ssh -L 9090:localhost:8080 kasutaja@192.168.125.X
     ```
 
 <figure markdown="span">
