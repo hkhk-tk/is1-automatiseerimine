@@ -1341,7 +1341,29 @@ sudo k3s kubectl -n kube-system create token vaataja --duration=2h
 exit
 ```
 
-Ava oma arvuti brauseris <http://localhost:8080>. Klastri **main** juures on olek **Authentication required**. Klõpsa klastril, kleebi token väljale **ID token** ja vajuta **Authenticate**.
+Tunnel avab pordi 8080 control'is, aga brauser on sinu arvutis. Port tuleb sinu arvutisse edasi suunata ja seda teeb VS Code.
+
+1. Ava VS Code'is all vahekaart **Ports**. Kui seda pole näha, vali menüüst **View → Open View** ja kirjuta `Ports`.
+2. Kui real 8080 midagi ei ole, vajuta **Forward a Port**, kirjuta `8080` ja vajuta Enter.
+3. Veerus **Forwarded Address** on aadress, mille pead avama. Tavaliselt on see `localhost:8080`. Kui sinu arvutis on port 8080 juba kasutusel, valib VS Code teise pordi, näiteks `localhost:8081`. Ava alati see aadress, mis veerus kirjas on. Maakera ikoon rea lõpus avab selle brauseris.
+
+Brauseris on klastri **main** juures olek **Authentication required**. Klõpsa klastril, kleebi token väljale **ID token** ja vajuta **Authenticate**.
+
+??? warning "Kui leht ei avane"
+
+    Kontrolli kolme asja järjest.
+
+    - Tunneli terminal peab olema lahti ja seal peab olema rida `Waiting for connections...`. Kui terminal on suletud, käivita tunneli käsk uuesti.
+    - Control'is peab port vastama. Käsk `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/` uues terminalis peab trükkima `200`.
+    - VS Code'i vahekaardil **Ports** peab olema rida 8080. Ava aadress veerust **Forwarded Address**, mitte peast kirjutatud `localhost:8080`.
+
+??? tip "Kui sa ei kasuta VS Code'i"
+
+    Ava oma arvutis uus terminal ja tee SSH-tunnel control'i. Asenda aadress oma control'i IP-ga ja jäta terminal lahti. Siis avaneb brauseris `http://localhost:8080`.
+
+    ```bash
+    ssh -L 8080:localhost:8080 kasutaja@192.168.125.X
+    ```
 
 <figure markdown="span">
   ![Headlampi aken Authentication: väli ID token ja nupp Authenticate](assets/k06_headlamp_token.png)
