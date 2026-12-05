@@ -1773,10 +1773,11 @@ bash cloud/aws-leftovers.sh -r eu-north-1 | tee k06-aws/logid/koristus.txt
 
 ### 10.2 Kontrolli oma tööd enne esitamist
 
-Classroom 50 kontrollib sinu tööd üheksa testiga. Samad testid saad enne esitamist ise käivitada, nii et näed vead kohe, mitte alles hinde juures. Tsükkel käivitab testid järjest ja iga test trükib `OK` või `FAIL` koos põhjusega.
+Classroom 50 kontrollib sinu tööd üheksa testiga. Samad testid saad enne esitamist ise käivitada, nii et näed vead kohe, mitte alles hinde juures. Esimene käsk toob testide skripti uusima versiooni, sest sinu repositooriumis olev koopia ei tunne veel testi `skann`. Tsükkel käivitab testid järjest ja iga test trükib `OK` või `FAIL` koos põhjusega.
 
 ```bash
 cd ~/kursus
+curl -fsSL https://raw.githubusercontent.com/hkhk-tk/is1-starter/main/autograde/check.sh -o autograde/check.sh
 for t in files secrets fmt validate terragrunt klaster ci skann logid
 do
   bash autograde/check.sh k06 "$t"
@@ -1787,12 +1788,16 @@ done
 
     Üheksa rida, igaüks algab sõnaga `OK`. Kui mõni rida algab sõnaga `FAIL`, ütleb see, mis puudu on ja millises osas seda tehti.
 
+??? warning "Kui tuleb `FAIL: tundmatu kontroll: k06/skann`"
+
+    Testide skript on vana. Käivita uuesti selle sammu käsk `curl` ja siis tsükkel.
+
 ### 10.3 Esita
 
 Lõpuks läheb töö GitHubi. Esmalt salvestad koristuse logi ja töövoo faili harusse `k06-aws`. See harus olev muudatustaotlus (osa 9.4) saab uue commit'i ja töövoog kontrollib selle uuesti.
 
 ```bash
-git add k06-aws .github/workflows/k06-ci.yml
+git add k06-aws .github/workflows/k06-ci.yml autograde/check.sh
 git commit -m "k06: koristus tehtud"
 git push
 ```
