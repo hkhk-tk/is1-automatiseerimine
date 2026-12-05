@@ -713,11 +713,23 @@ curl -s https://checkip.amazonaws.com
     }
     ```
 
+Kontrolli üle, et aadress on täpselt sama mis osas 4. Käsk näitab mõlemat rida kõrvuti ja need peavad olema ühesugused. Üks vale number tähendab, et plaan sammus 5.5 tahab tulemüüri reegleid muuta.
+
+```bash
+grep -h my_ip ~/kursus/k06-aws/yksik/terraform.tfvars ~/kursus/k06-aws/live/yksik/terragrunt.hcl
+```
+
 ### 5.4 Bucket ja tühi state
 
 State läheb S3 bucketisse, aga bucketit veel pole. Terragrunt oskab selle luua, kui annad lipu `--backend-bootstrap`. Ilma lipuna Terragrunt bucketit ei loo, sest bucketi loomine on teadlik samm. Vale nimega bucket jääks kontole maksma.
 
 Pärast seda küsi plaani ja loe see hoolikalt läbi. Masin töötab ju juba osast 4. Mida plaan selle kohta ütleb?
+
+Enne käivitamist kontrolli, et kõik kolm faili on õiges kohas. Käsk peab näitama kolme faili ja ühtegi veateadet.
+
+```bash
+ls ~/kursus/k06-aws/root.hcl ~/kursus/k06-aws/live/yksik/terragrunt.hcl ~/kursus/k06-aws/yksik/terraform.tfstate
+```
 
 ```bash
 cd ~/kursus/k06-aws/live/yksik
@@ -766,6 +778,14 @@ Vana state'i tee on kirjas täispikkuses, sest Terragrunt käivitab OpenTofu oma
 ??? success "Oodatav tulemus"
 
     `No changes. Your infrastructure matches the configuration.` Kood, state ja AWS on jälle kooskõlas ja ühtegi ressurssi ei loodud uuesti.
+
+??? warning "Kui plaan ütleb `0 to add, 2 to change`"
+
+    Plaan tahab muuta kahte tulemüüri reeglit, sest `my_ip` failis `live/yksik/terragrunt.hcl` ei ole sama mis osas 4. Võrdle neid sammu 5.3 käsuga `grep`, paranda aadress ja tee `terragrunt plan` uuesti. `apply` pole vaja teha.
+
+??? warning "Kui plaan ütleb `1 to add, 1 to destroy` ja real `ami` on `forces replacement`"
+
+    Sinu kood on õige. Ubuntu avaldab uusi masinapilte mitu korda nädalas ja kood küsib iga kord kõige uuemat. Kui uus pilt ilmus pärast masina loomist, tahab plaan masina uue pildiga asendada. Ära tee `apply`, mine edasi sammuga 5.6. Sammus 5.7 kustutad selle masina niikuinii. State'i kolimine õnnestus, kui `terragrunt state list` näitab seitset rida.
 
 Konsoolis on nüüd **S3 → Buckets** all bucket `k06-state-…`. Kausta `live/yksik/` all on `terraform.tfstate`. Vahekaardil **Versions** näed iga state'i muudatust eraldi versioonina.
 
