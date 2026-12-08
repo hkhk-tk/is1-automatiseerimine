@@ -37,6 +37,8 @@ GitLab on veebirakendus, kus hoitakse Giti repositooriume ja tehakse nende ümbe
     | Muudatuse ülevaatus | pull request | merge request |
     | Millal valitakse | avatud lähtekoodiga projektid, suur kogukond | kood peab jääma oma võrku, näiteks riigiasutuses või pangas |
 
+GitLab ei ole ainus tööriist, mille saab paigaldada oma serverisse. [Gitea](https://about.gitea.com/) ja [Forgejo](https://forgejo.org/) on väiksemad ja töötavad ka nõrgas masinas. GitLab vajab vähemalt 8 GB mälu, aga selles on rohkem tööriistu ühes kohas.
+
 ??? info "Taust"
     GitLab algas 2011. aastal avatud lähtekoodiga projektina. CI oli alguses eraldi rakendus ja alates 2015. aastast on see GitLabi osa. GitHub Actions tuli kõigile kasutajatele 2019. aastal.
 
