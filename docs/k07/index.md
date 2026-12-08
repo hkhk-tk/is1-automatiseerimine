@@ -23,9 +23,9 @@ Viimasel kohtumisel paned GitLabi töövoo web01 seadistama, teed lõputesti ja 
 | 4 | [OpenTofu Proxmoxis](../k04/lab.md) | tag `k04`, Classroom 50 |
 | 5 | [Kubernetes k3s-is](../k05/lab.md) | tag `k05`, Classroom 50 |
 | 6 | [AWS ja GitHub Actions](../k06/lab.md) | tag `k06`, Classroom 50 |
-| 7 | [GitLab CI](gitlab.md) | töövoog GitLabis |
+| 7 | [GitLab CI](gitlab.md) ja [oma projekt GitLabis](oma-projekt.md) | töövoog GitLabis, laboritahvel |
 
-*Tabel 7.1. Praktikumid ja koht, kus tulemust näed.*
+*Tabel 7.8. Praktikumid ja koht, kus tulemust näed.*
 
 Iga praktikumi tulemuse näed Classroom 50-s ja oma repositooriumis **Releases** all. Kui tag on olemas, aga tulemus on punane, ava tag'i juures automaatkontrolli logi. Seal on kirjas, milline kontroll ei õnnestunud.
 
