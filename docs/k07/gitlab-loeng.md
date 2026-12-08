@@ -14,6 +14,7 @@ tags:
     - selgitada, mis on GitLab ja mille poolest see erineb GitHubist;
     - selgitada, kuidas GitLabis on üles ehitatud rühmad, projektid ja õigused;
     - nimetada GitLab CI osad: töövoog, etapp, töö ja runner;
+    - selgitada, mis on artefakt ja eelmääratud muutuja;
     - leida GitHub Actionsi mõistele vaste GitLab CI-s;
     - selgitada, miks muudatus käib läbi muudatustaotluse ja miks saladused on muutujates.
 
@@ -317,11 +318,62 @@ Paroolid, tokenid ja võtmed ei lähe Giti, sest Giti ajaloost neid enam kätte 
 
 Kaitstud muutuja on põhjus, miks tootmise parool ei jõua suvalise haru töövoogu. Haru võib luua iga Developer, aga `main`-i jõuab ainult üle vaadatud kood.
 
+### Muutujad, mille GitLab annab ise
+
+Osa muutujaid on igas töös olemas ilma, et keegi neid looks. Need on **eelmääratud muutujad** (predefined variables) ja nende nimi algab tähtedega `CI_`. Täielik loetelu on [GitLabi dokumentatsioonis](https://docs.gitlab.com/ci/variables/predefined_variables/).
+
+??? note "Tabel 7.7. Sagedamini kasutatavad eelmääratud muutujad"
+    | Muutuja | Mis selles on |
+    |---|---|
+    | `CI_COMMIT_BRANCH` | haru nimi, näiteks `main` |
+    | `CI_COMMIT_SHORT_SHA` | commit'i lühike räsi, näiteks `8375ca97` |
+    | `CI_PROJECT_PATH` | nimeruum ja projekt, näiteks `mtamm/k07-starter` |
+    | `CI_PIPELINE_ID` | töövoo number |
+    | `CI_REGISTRY` | GitLabi image'ite registri aadress |
+    | `CI_REGISTRY_IMAGE` | selle projekti image'i aadress registris |
+    | `CI_REGISTRY_USER`, `CI_REGISTRY_PASSWORD` | ajutine kasutaja ja parool registrisse, kehtivad ühe töö ajal |
+
+Praktikumi reegel `if: $CI_COMMIT_BRANCH == "main"` kasutab ühte neist.
+
+### Näide: image ehitatakse töövoos
+
+3\. kohtumisel ehitasid image'i käsuga `docker build` ja saatsid selle Harborisse käsitsi. Töövoos teeb sama töö iga push'i järel. GitLabil on oma image'ite register ja sisselogimiseks annab GitLab tööle ajutise parooli, nii et ühtegi parooli ei ole vaja ise luua ega faili kirjutada.
+
+```yaml
+build-image:
+  stage: build
+  image: docker:28
+  services:
+    - docker:28-dind
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+```
+
+- Töö ise käivitub konteineris, kus Dockerit ei ole. Rida `services` käivitab selle kõrvale teise konteineri, milles on Docker. Seda nimetatakse Docker in Docker ehk **DinD** ja runner peab seda lubama.
+- Image'i silt on commit'i räsi. Nii on iga image'i kohta teada, millisest koodist see ehitati. Silt `latest` seda ei ütle.
+- Parool loetakse muutujast ja antakse käsule `docker login` sisendi kaudu, et see ei jääks logisse.
+
+Kursuse GitLabis ei ole image'ite register sisse lülitatud, seepärast on see näide ainult loengus. Sama töövoogu .NET-i rakenduse ja Dockerfile'iga kirjeldab samm-sammult [Jelle Verheyeni artikkel](https://faun.pub/building-a-docker-image-with-gitlab-ci-and-net-core-8f59681a86c4). Artikkel on aastast 2019: selles on silt `latest`, võti `only` ja parool käsureal.
+
+??? question "Kontrolli ennast"
+    Tootmises on viga ja on vaja teada, millisest koodist töötav image ehitati. Milline silt aitab?
+
+    - A. `latest`
+    - B. `v-uus`
+    - C. commit'i räsi, näiteks `8375ca97`
+
+    ??? success "Vastus"
+        C. Räsi järgi leiab Gitist täpse commit'i. Silt `latest` näitab iga ehituse järel uuele image'ile.
+
 ## 7. Kui töövoog on punane
 
 Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi lõpus on käsk, mis ebaõnnestus, ja selle veateade.
 
-??? note "Tabel 7.7. Sagedased põhjused"
+??? note "Tabel 7.8. Sagedased põhjused"
     | Mida näed | Põhjus |
     |---|---|
     | töövoog on olekus `pending` | ükski runner ei võta tööd: runner ei tööta või silt ei klapi |
