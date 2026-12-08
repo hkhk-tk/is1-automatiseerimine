@@ -211,6 +211,32 @@ Kursuse GitLabis on üks jagatud runner, mis käivitab iga töö konteineris ja 
 
 Rida `tags` töö kirjelduses ütleb, milline runner töö võtab. Töö sildiga `control` läheb runnerile, millel on sama silt.
 
+### Runner Kubernetese klastris
+
+Suures ettevõttes käivitub korraga sadu töid ja üks masin ei jõua neid teha. Siis pannakse runner Kubernetese klastrisse. See on kolmas käivitusviis Shelli ja Dockeri kõrval.
+
+<figure markdown="span">
+  ![AWS-i pilves on Kubernetese klaster. Podis gitlab-runner töötab runneri haldur, mis on GitLabis registreeritud. Haldur loob iga töö jaoks uue podi, kus töötaja käivitab ehitustööriista. Haldur hoiab vahemälu S3 ämbris, mõlemal on oma IAM-i roll ja ehitatud image läheb image'ite registrisse.](assets/k07_runner_kubernetes.png){ width="760" }
+  <figcaption>Joonis 7.8. GitLab Runner Kubernetese klastris AWS-is.</figcaption>
+</figure>
+
+- **Haldur** (manager) on pod, mis töötab kogu aeg. See on GitLabis registreeritud ja küsib sealt tööd.
+- Iga töö jaoks loob haldur uue podi, **töötaja** (worker). Kui töö on tehtud, pod kustutatakse. Kui töid ei ole, ei kulu ka masinaid.
+- Vahemälu hoitakse S3 ämbris, sest pod ja selle ketas kaovad pärast tööd.
+- Halduril ja töötajal on eraldi IAM-i rollid. Töötaja saab ainult need õigused, mida ehitus vajab, näiteks image'i saatmine registrisse.
+
+Osad on tuttavad: pod 5. kohtumiselt ning IAM-i roll ja S3 6. kohtumiselt. Praktikumi runner teeb sama tööd ühes masinas ja ühe töö korraga.
+
+??? question "Kontrolli ennast"
+    Miks ei hoia töötaja vahemälu oma kettal?
+
+    - A. Ketas on liiga aeglane.
+    - B. Pod kustutatakse pärast tööd ja ketas kaob koos sellega.
+    - C. GitLab ei luba kettale kirjutada.
+
+    ??? success "Vastus"
+        B. Iga töö saab uue podi. Mis peab alles jääma, hoitakse väljaspool podi: vahemälu S3-s, image registris ja artefaktid GitLabis.
+
 ### Test, ehitus ja avaldamine
 
 Praktikumi töövoog seadistab serverit. Tarkvaraprojektis on töövoos tavaliselt kolm etappi: testid, ehitus ja avaldamine. Selle jaoks on vaja kahte võtit, mida praktikumis ei kasutata.
