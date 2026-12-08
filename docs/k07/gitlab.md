@@ -17,6 +17,7 @@ Täna paned GitLabi töövoo web01 seadistama: sina muudad koodi ja teed push'i,
     3. Oskad kirjutada `.gitlab-ci.yml` faili, milles on kolm stage'i: lint, deploy ja check.
     4. Oskad muuta serverit ainult push'iga ja näed, kuidas töövoog vea enne serverit kinni peab.
     5. Oskad viia muudatuse serverisse merge request'i kaudu ja hoida väärtusi GitLabi muutujates.
+    6. Oskad lisada olemasolevale repositooriumile teise aadressi ja panna GitLabi oma projekti.
 
 <figure markdown="span">
   ![Sina teed git push, GitLab loeb faili .gitlab-ci.yml ja annab töö runnerile, mis töötab control'is sinu kasutajana. Runner käivitab järjest lint, deploy ja check; deploy ühendub SSH-ga web01-ga, kus on leht pordil 8081 ja tervitustekst](assets/k07_gitlab_töövoog.svg)
@@ -26,6 +27,9 @@ Täna paned GitLabi töövoo web01 seadistama: sina muudad koodi ja teed push'i,
 1\. kohtumisel tegid sama asja käsitsi, 2. kohtumisel Ansible'iga. Täna käivitab Ansible'i töövoog: serverisse ei logi keegi käsitsi sisse, muudatus jõuab sinna ainult Giti kaudu.
 
 Rida **Ennusta** tähendab, et enne käsku mõtled läbi, mis juhtub. Vastus on kokkuvolditud plokis.
+
+??? info "Testitud versioonid"
+    GitLab CE 19.6, GitLab Runner 19.5, ansible-lint 6.17, Ubuntu 24.04.
 
 ## Osa 1 · Oma koopia ja esimene käsitsi käivitus
 
@@ -438,42 +442,42 @@ Muuda nüüd ainult muutujat: **Settings → CI/CD → Variables**, muutuja `TEA
 ??? success "Oodatav tulemus"
     Leht näitab uut teksti. Gitis ei muutunud midagi.
 
-## Töö esitamine
+## Osa 8 · Oma projekt GitLabis
 
-Projekti viimane töövoog harus `main` on roheline, projektis on liidetud merge request ja web01 lehe tekst tuleb muutujast `TEADE`.
+Osades 1–7 oli projekt valmis antud. Siin paned GitLabi oma kursuse repositooriumi ja GitLab kontrollib 2. kohtumise Ansible'i koodi. Sama repositoorium võib olla korraga kahes kohas: kaust `~/kursus` on seotud GitHubiga nime `origin` all ja GitLab saab teise nime `gitlab`.
+
+**Eesmärk:** kaust `~/kursus` on ka GitLabis ja töövoog kontrollib kausta `k02-ansible`.  
+**Kontroll:** projektis `kursus` on **Build → Pipelines** all töövoog tööga `lint`.  
+**Kus:** brauser ja control, kaust `~/kursus`.
+
+### 8.1 Loo tühi projekt
+
+Vajuta GitLabis üleval **+** ja vali **New project/repository**, siis **Create blank project**. Nimeks kirjuta `kursus` ja nimeruumiks vali oma kasutajanimi. Võta ära linnuke **Initialize repository with a README**, sest kood on juba olemas. Vajuta **Create project**.
+
+??? success "Oodatav tulemus"
+    Projekti leht ütleb, et repositoorium on tühi, ja näitab käske koodi lisamiseks.
+
+### 8.2 Anna projektile runner
+
+Runner on seotud ühe projektiga, seepärast vajab uus projekt oma runnerit. Korda sammu 2.2 projektis `kursus`: silt on jälle `control` ja nimeks sobib `control-<kasutaja>-kursus`. Sammu 2.3 ei ole vaja korrata, sest teenus töötab juba sinu kasutajana.
+
+??? success "Oodatav tulemus"
+    Projekti `kursus` lehel **Settings → CI/CD → Runners** on runner olekuga **Online**.
+
+### 8.3 Lisa teine aadress ja töövoog
+
+Käsk `git remote add` lisab repositooriumile teise aadressi. Fail `.yamllint` tuleb starterist kaasa, et `yamllint` kasutaks samu reegleid.
 
 ```bash
-git status
-git log --oneline -3
+cd ~/kursus
+git switch main
+git remote add gitlab https://gitlab.lab.hkhk.lan/<kasutaja>/kursus.git
+git remote -v
+cp k07-gitlab/.yamllint .
+nano .gitlab-ci.yml
 ```
 
-Tulemuse näeb koolitaja GitLabis sinu projekti all **Build → Pipelines**.
-
-## Lisaülesanded
-
-??? example "1 · Töövoo märk README-s"
-    Ava **Settings → CI/CD → General pipelines → Pipeline status** ja kopeeri Markdowni rida README algusesse. Märk näitab, kas viimane töövoog õnnestus.
-
-??? example "2 · Merge request'i kinnitus"
-    Ava **Settings → Merge requests** ja märgi **Pipelines must succeed**. Nüüd ei saa liita merge request'i, mille töövoog on punane. Proovi katkise YAML-iga harust.
-
-??? example "3 · Oma kursuse repositoorium GitLabis"
-    Sama repositoorium võib olla korraga kahes kohas. Kaust `~/kursus` on seotud GitHubiga nime `origin` all. Siin lisad teise aadressi nimega `gitlab` ja GitLabi töövoog kontrollib 2. kohtumise Ansible'i koodi.
-
-    **Uus projekt.** Vajuta GitLabis üleval **+** ja vali **New project/repository**, siis **Create blank project**. Nimeks kirjuta `kursus` ja nimeruumiks vali oma kasutajanimi. Võta ära linnuke **Initialize repository with a README**, sest kood on juba olemas. Vajuta **Create project**.
-
-    **Runner.** Runner on seotud ühe projektiga, seepärast vajab uus projekt oma runnerit. Korda sammu 2.2 projektis `kursus`: silt on jälle `control` ja nimeks sobib `control-<kasutaja>-kursus`. Sammu 2.3 ei ole vaja korrata, sest teenus töötab juba õige kasutajana.
-
-    **Teine aadress ja töövoog.** Fail `.yamllint` tuleb starterist kaasa, et `yamllint` kasutaks samu reegleid.
-
-    ```bash
-    cd ~/kursus
-    git switch main
-    git remote add gitlab https://gitlab.lab.hkhk.lan/<kasutaja>/kursus.git
-    cp k07-gitlab/.yamllint .
-    nano .gitlab-ci.yml
-    ```
-
+??? example "Ülesanne: fail `.gitlab-ci.yml`"
     ```yaml
     ---
     stages: [lint]
@@ -488,15 +492,41 @@ Tulemuse näeb koolitaja GitLabis sinu projekti all **Build → Pipelines**.
         - cd k02-ansible && ansible-lint
     ```
 
-    ```bash
-    git add .gitlab-ci.yml .yamllint
-    git commit -m "GitLabi töövoog: lint"
-    git push gitlab main
-    ```
+**Ennusta:** kuhu läheb kood käsuga `git push gitlab main` ja kuhu käsuga `git push`?
 
-    Projektis `kursus` on **Build → Pipelines** all töövoog ühe tööga `lint`. Kui töö on punane, näitab logi faili ja rida. Paranda kood, tee commit ja käivita uuesti `git push gitlab main`.
+```bash
+git add .gitlab-ci.yml .yamllint
+git commit -m "GitLabi töövoog: lint"
+git push gitlab main
+```
 
-    Käsk `git push` ilma nimeta saadab koodi endiselt GitHubi.
+??? success "Vastus"
+    `git push gitlab main` saadab haru `main` GitLabi. `git push` ilma nimeta saadab koodi endiselt GitHubi, sest haru on seotud nimega `origin`.
+
+??? success "Oodatav tulemus"
+    Projektis `kursus` on töövoog ühe tööga `lint`. `yamllint` võib näidata hoiatusi `missing document start`, need tööd punaseks ei tee.
+
+??? warning "Kui töö `lint` on punane"
+    Logi näitab faili ja rida. Paranda kood, tee commit ja käivita uuesti `git push gitlab main`. Selleks kontroll ongi: viga leitakse enne, kui kood serverisse jõuab.
+
+## Töö esitamine
+
+Projekti viimane töövoog harus `main` on roheline, projektis on liidetud merge request ja web01 lehe tekst tuleb muutujast `TEADE`.
+
+```bash
+git status
+git log --oneline -3
+```
+
+Edenemist näed laboritahvlil. Töövoo tulemuse näeb koolitaja GitLabis sinu projekti all **Build → Pipelines**.
+
+## Lisaülesanded
+
+??? example "1 · Töövoo märk README-s"
+    Ava **Settings → CI/CD → General pipelines → Pipeline status** ja kopeeri Markdowni rida README algusesse. Märk näitab, kas viimane töövoog õnnestus.
+
+??? example "2 · Merge request'i kinnitus"
+    Ava **Settings → Merge requests** ja märgi **Pipelines must succeed**. Nüüd ei saa liita merge request'i, mille töövoog on punane. Proovi katkise YAML-iga harust.
 
 ??? info "Loe juurde"
     - [GitLab CI/CD sissejuhatus](https://docs.gitlab.com/ci/): töövoo, etapi ja töö mõisted.
