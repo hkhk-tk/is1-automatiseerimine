@@ -69,3 +69,51 @@ Kubernetese klastrites kasutatakse sageli teist viisi. [Argo CD](https://argo-cd
 GitLabil on sama töö jaoks oma agent, mis paigaldatakse klastrisse ja hoiab ühendust GitLabiga. Muudatuste tõmbamiseks kasutatakse koos agendiga tavaliselt tööriista Flux. Terve näide AWS-i klastriga on töötoas [GitLab for EKS](https://gitlab-for-eks.awsworkshop.io/040_gitlab_gitops_via_agent.html).
 
 5\. kohtumise lisaülesandes saad Argo CD oma k3s klastrisse paigaldada.
+
+## 4. Terviklahendus ühel pildil
+
+Töökohas on need tööriistad ühendatud üheks ahelaks. Joonisel on ühe ettevõtte lahendus Google'i pilves. Tööriistade nimed on osalt teised, aga iga kast teeb tööd, mida sellel kursusel ise tegid.
+
+<figure markdown="span">
+  ![Arendaja saadab koodi GitHubi. Jenkins käivitab esimese töövoo: SonarQube, Trivy ja OWASP skannivad koodi, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Artifact Registry. Paigalduse kirjeldus on teises GitHubi repositooriumis Helmi kujul ja Argo CD tõmbab selle Kubernetese klastrisse. Teine töövoog loob klastri Terraformiga. Klastrit jälgivad Prometheus ja Grafana ning kasutaja jõuab rakenduseni domeeni kaudu.](assets/k07_naide_gcp.png){ width="860" }
+  <figcaption>Joonis 7.6. Rakenduse tee koodist kasutajani Google'i pilves. Allikas: gcpcloudhub.in.</figcaption>
+</figure>
+
+Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine loob Terraformiga klastri, kus rakendus töötab.
+
+| Joonisel | Mida see teeb | Sellel kursusel |
+|---|---|---|
+| GitHub | hoiab koodi ja muudatustaotlusi | GitHub, 7. kohtumisel GitLab |
+| Jenkins | käivitab töövoo iga push'i järel | GitHub Actions, GitLab CI |
+| SonarQube, Trivy, OWASP | otsivad koodist ja sõltuvustest vigu ja turvaauke | Checkov, `yamllint`, `ansible-lint` |
+| Docker | ehitab image'i | 3. kohtumine |
+| Artifact Registry | hoiab image'eid | Harbor |
+| teine GitHubi repositoorium ja Helm | kirjeldab, mis klastris töötama peab | 5. kohtumise YAML-failid |
+| Argo CD | tõmbab kirjelduse Gitist klastrisse | 5. kohtumise lisaülesanne |
+| Terraform | loob klastri koodist | OpenTofu |
+| Google Kubernetes Engine | Kubernetese klaster pilves | k3s, 6. kohtumisel AWS |
+| Prometheus, Grafana | jälgivad, kas rakendus töötab | sellel kursusel ei olnud |
+| Hostinger | domeeninimi ja HTTPS | sellel kursusel ei olnud |
+
+*Tabel 7.11. Joonise tööriistad ja nende vasted kursusel.*
+
+??? question "Kontrolli ennast"
+    Kes joonisel paigaldab uue versiooni klastrisse?
+
+    - A. Jenkins ühendub klastriga ja paigaldab.
+    - B. Argo CD tõmbab muudatuse Gitist.
+    - C. Arendaja käivitab käsu `kubectl apply`.
+
+    ??? success "Vastus"
+        B. Jenkins ehitab image'i ja kirjutab uue versiooni teise repositooriumisse. Klastrisse viib selle Argo CD. See on pull-mudel ja Jenkins ei vaja klastri võtit.
+
+??? question "Kontrolli ennast"
+    Uus arendaja küsib, kust näeb, milline versioon praegu klastris töötab. Kuhu ta vaatab?
+
+    - A. Paigalduse kirjeldusega repositooriumisse.
+    - B. Jenkinsi logisse.
+    - C. Klastri masinatesse SSH-ga.
+
+    ??? success "Vastus"
+        A. Argo CD hoiab klastri samas olekus, mis on Gitis kirjas. Repositoorium on seetõttu koht, kust tõde näeb.
+
