@@ -9,7 +9,7 @@ tags:
 
 # Loeng: Kubernetes ja GitOps
 
-3\. kohtumisel käivitas Compose Labori seisu ühes Docker-hostis ja 6. kohtumisel jõudis testitud image registry'sse. Täna viid sama rakenduse Kubernetese klastrisse. Klastris hoiavad soovitud olekut kontrollerid, mis töötavad pidevalt: kui pod kaob, luuakse uus. Loengu lõpus annad oleku hoidmise Argo CD-le, mis loeb soovitud oleku Gitist ja viib klastri sellega kooskõlla.
+3\. kohtumisel käivitas Compose Labori seisu ühes Docker-hostis ja 6. kohtumisel jõudis testitud image registrisse. Täna viid sama rakenduse Kubernetese klastrisse. Klastris hoiavad soovitud olekut kontrollerid, mis töötavad pidevalt: kui pod kaob, luuakse uus. Loengu lõpus annad oleku hoidmise Argo CD-le, mis loeb soovitud oleku Gitist ja viib klastri sellega kooskõlla.
 
 ??? abstract "Õpiväljundid"
 
@@ -84,7 +84,7 @@ Virtuaalmasinatega töötanud admin tunneb sama mõtet Proxmoxi või VMware'i k�
     | | Docker Compose | Kubernetes |
     |---|---|---|
     | Hostid | üks | mitu node'i |
-    | Kui host kaob | teenused seisavad, kuni host on tagasi | pod'id luuakse teistel node'idel uuesti |
+    | Kui host kaob | teenused seisavad, kuni host on tagasi | mõne minuti pärast luuakse pod'id teistel node'idel uuesti |
     | Hooldus | teenused seisavad hoolduse ajal | node tühjendatakse, pod'id kolivad mujale |
     | Koopiate arv | üks konteiner teenuse kohta (tavaliselt) | `replicas` ütleb, mitu koopiat töötab |
     | Kirjeldus | `compose.yaml` | YAML-manifestid, igas üks või mitu objekti |
@@ -309,7 +309,7 @@ spec:
 
 ### Manifest tehakse käsuga
 
-YAML-i ei kirjutata peast. Peast kirjutatud failis on taandevead ja valesti kirjutatud väljanimed, mida API server osaliselt vaikselt eirab. Käsk `kubectl create deployment web --image=nginx:1.30-alpine --dry-run=client -o yaml` koostab manifesti ja trükib selle ekraanile ilma klastrit muutmata. Faili loed läbi, eemaldad tühjad väljad ja lisad, mis puudu. Iga välja tähenduse näitab `kubectl explain`, näiteks `kubectl explain deployment.spec.replicas`.
+YAML-i ei kirjutata peast. Peast kirjutatud failis on kergesti taandevead ja valesti kirjutatud väljanimed. `kubectl apply` lükkab tundmatu välja tagasi veaga `unknown field`. Käsk `kubectl create deployment web --image=nginx:1.30-alpine --dry-run=client -o yaml` koostab manifesti ja trükib selle ekraanile ilma klastrit muutmata. Faili loed läbi, eemaldad tühjad väljad ja lisad, mis puudu. Iga välja tähenduse näitab `kubectl explain`, näiteks `kubectl explain deployment.spec.replicas`.
 
 <figure style="max-width:690px;margin:.8em auto" class="lx" markdown="0">
 <svg viewBox="0 0 690 160" role="img" aria-label="Manifesti teekond: fail, kubectl, API server, etcd ja kontrollerid. --dry-run=client lõpeb kubectl'is, --dry-run=server API serveris, kubectl apply jõuab etcd-sse." xmlns="http://www.w3.org/2000/svg">
@@ -774,14 +774,14 @@ Olematu image'i tag annab oleku Synced: Argo CD tegi oma töö ja klaster vastab
 
     Argo CD loob klastrisse ainult seda, mis on Gitis. Secret'it Gitis ei ole, nii et seda Argo CD ei halda ja selle loob inimene või saladuste halduri tööriist. Argo CD-l on õigused kõigis namespace'ides, mida ta haldab, nii et selle kaitsmine on sama tähtis kui CI serveri kaitsmine. CI kirjutatav image'i tag, Argo CD kasutajaliides ja erijuhud on kursusel IS2.
 
-**Leia viga.** Meeskond kasutab Gitis image'it `ghcr.io/hkhk-tk/labori-seis-app:latest`. CI ehitas uue versiooni ja laadis selle sama tag'iga registry'sse. Argo CD näitab Synced ja Healthy, aga klastris töötab vana versioon.
+**Leia viga.** Meeskond kasutab Gitis image'it `ghcr.io/hkhk-tk/labori-seis-app:latest`. CI ehitas uue versiooni ja laadis selle sama tag'iga registrisse. Argo CD näitab Synced ja Healthy, aga klastris töötab vana versioon.
 
 ??? success "Vastus"
 
     - **Mida taheti:** uus versioon jõuab klastrisse automaatselt.
     - **Mis oli:** Gitis ei muutunud midagi, sest tag `:latest` jäi samaks. Argo CD võrdleb Giti ja klastrit ning ei näinud erinevust.
     - **Õige:** igal versioonil on oma muutumatu tag, näiteks commit'i SHA (`:3f2a9c1`), ja CI kirjutab uue tag'i Giti.
-    - **Miks:** GitOpsis on Git soovitud olek. Kui muudatust Gitis pole, ei ole agendi jaoks ka midagi rakendada, ja olemasolevat pod'i ei looda uuesti ainult sellepärast, et registry's on sama tag'iga uus image.
+    - **Miks:** GitOpsis on Git soovitud olek. Kui muudatust Gitis pole, ei ole agendi jaoks ka midagi rakendada, ja olemasolevat pod'i ei looda uuesti ainult sellepärast, et registris on sama tag'iga uus image.
 
 ??? info "Loe juurde"
 

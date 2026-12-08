@@ -23,7 +23,7 @@ Täna paned GitLabi töövoo web01 seadistama: sina muudad koodi ja teed push'i,
   <figcaption>Joonis 7.1. Push käivitab töövoo, runner control'is teeb kolm sammu ja deploy seadistab web01 (Talvik, 2026).</figcaption>
 </figure>
 
-1\. kohtumisel tegid sama asja käsitsi, 2. kohtumisel Ansible'iga. Täna käivitab Ansible'i töövoog: serverisse ei logi keegi käsitsi sisse, muudatus jõuab sinna ainult Giti kaudu.
+1\. kohtumisel tegid sama asja käsitsi, 2. kohtumisel Ansible'iga. Täna käivitab Ansible'i töövoog GitLabis: serverisse ei logi keegi käsitsi sisse, muudatus jõuab sinna ainult Giti kaudu.
 
 Rida **Ennusta** tähendab, et enne käsku mõtled läbi, mis juhtub. Vastus on kokkuvolditud plokis.
 
@@ -61,14 +61,14 @@ Koopia (**fork**) on projekt sinu kontol, mida saad vabalt muuta. Pärast sissel
 3. Nimeruumiks vali oma kasutajanimi ja vajuta **Fork project**.
 
 ??? warning "Kui projekti ei leia"
-    Kirjuta ülal otsingukasti `k07-starter` või vali vasakult menüüst **Explore** ja seal **Projects**. Kui projekt ikka ei paista, kontrolli paremalt ülevalt, et oled sisse logitud.
+    Kirjuta ülal otsingukasti `k07-starter` või vali vasakult menüüst **Explore** ja seal **Projects**. Kui projekti ikka ei ole näha, kontrolli paremast ülanurgast, et oled sisse logitud.
 
 ??? success "Oodatav tulemus"
     Aadress on `https://gitlab.lab.hkhk.lan/<kasutaja>/k07-starter` ja failide nimekirjas on `veeb.yml`, `inventory.ini`, `ansible.cfg` ja kaust `templates`.
 
 ### 1.3 Klooni control'i
 
-Vajuta projekti lehel **Code** ja kopeeri **Clone with HTTPS** aadress. Git küsib kasutajanime ja parooli. Käsk `credential.helper` hoiab need neli tundi meeles, et neid iga push'i ajal uuesti ei küsitaks.
+Vajuta projekti lehel **Code** ja kopeeri **Clone with HTTPS** aadress. Git küsib kasutajanime ja parooli. Seadistus `credential.helper` hoiab need neli tundi meeles, et neid iga push'i korral uuesti ei küsitaks.
 
 ```bash
 git config --global credential.helper 'cache --timeout=14400'
@@ -113,7 +113,7 @@ curl http://<web01 IP>:8081
 ??? success "Vastus"
     `changed=0`. Ansible võrdleb soovitud olekut tegelikuga ja kõik on juba õige.
 
-Tee see muudatus commit'iks ja saada GitLabi:
+Tee muudatusest commit ja saada see GitLabi:
 
 ```bash
 git add inventory.ini
@@ -180,7 +180,7 @@ mv ~/.bash_logout ~/.bash_logout.vana
 
 ## Osa 3 · Töövoog
 
-Töövoog on fail `.gitlab-ci.yml` projekti juurkaustas. **Stage** on töövoo etapp ja **job** on töö, mis etapis käivitub. Etapid käivituvad järjest: kui üks kukub, järgmisi ei käivitata.
+Töövoog on fail `.gitlab-ci.yml` projekti juurkaustas. **Stage** on töövoo etapp ja **job** on töö, mis etapis käivitub. Etapid käivituvad järjest: kui üks ebaõnnestub, järgmisi ei käivitata.
 
 **Eesmärk:** töövoos on kolm etappi ja kõik on rohelised.  
 **Kontroll:** projektis **Build → Pipelines** on viimane töövoog **Passed**.  

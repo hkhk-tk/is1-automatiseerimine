@@ -24,7 +24,7 @@ tags:
 
 | Kohtumine | Mida automatiseerimise kohta õpid | Tööriist on ainult vahend |
 |---|---|---|
-| 1 | Korduv käsitsi töö muutub skriptiks. Skript kordab käske, aga soovitud olekut kirjeldav tööriist muudab ainult seda, mis on vaja. | Bash, Ansible |
+| 1 | Korduv käsitsi tehtav töö muutub skriptiks. Skript kordab käske, aga soovitud olekut kirjeldav tööriist muudab ainult seda, mida on vaja. | Bash, Ansible |
 | 2 | Seadistus on kood: seda saab taaskasutada, saladused hoitakse koodist eraldi ja muudatus käib järjekorras: kontroll, eelvaade, üks masin, siis kõik. | Ansible |
 | 3 | Rakendus pakitakse muutumatuks artefaktiks. Viga ei parandata töötavas konteineris, vaid see asendatakse uuega. Andmed ja seadistus hoitakse eraldi. | Docker |
 | 4 | Taristu on kood. Enne muudatust vaadatakse plaani ja state teab, mis on loodud. | OpenTofu |
@@ -56,7 +56,7 @@ Kõigil kohtumistel oli sama muster: kood Gitis kirjeldab, milline masin peab ol
 
 7\. kohtumise töövoog ühendub web01-ga SSH-ga ja käivitab Ansible'i. Muudatuse viib serverisse töövoog ja selleks on runneril serveri võti.
 
-Kubernetese klastrites kasutatakse sageli teist viisi. [Argo CD](https://argo-cd.readthedocs.io/en/stable/) töötab klastri sees, vaatab Giti repositooriumi ja tõmbab muudatused ise. Kui keegi muudab klastris midagi käsitsi, taastab Argo CD selle, mis on Gitis. Seda nimetatakse **GitOps**'iks. Töövoog ei vaja klastri võtit, sest klaster küsib Gitilt ise.
+Kubernetese klastrites kasutatakse sageli teist viisi. [Argo CD](https://argo-cd.readthedocs.io/en/stable/) töötab klastri sees, võrdleb klastri tegelikku olekut Gitis kirjeldatud olekuga ja tõmbab muudatused ise. Kui keegi muudab klastris midagi käsitsi, taastab Argo CD selle, mis on Gitis. Seda nimetatakse **GitOps**'iks. Töövoog ei vaja klastri võtit, sest Argo CD küsib muudatused Gitist ise.
 
 ??? note "Tabel 7.2. Töövoog ja Argo CD"
     | | Töövoog (GitLab CI, GitHub Actions) | Argo CD |
@@ -232,7 +232,7 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
     - C. Klastri masinatesse SSH-ga.
 
     ??? success "Vastus"
-        A. Argo CD hoiab klastri samas olekus, mis on Gitis kirjas. Repositoorium on seetõttu koht, kust tõde näeb.
+        A. Argo CD hoiab klastri samas olekus, mis on Gitis kirjas. Seepärast näeb kehtivat versiooni repositooriumist.
 
 ### Kolm lahendust kõrvuti
 
@@ -240,7 +240,7 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
 |---|---|---|---|
 | Töövoo käivitaja | Jenkins | GitHub Actions | GitLab CI |
 | Kontroll enne ehitust | SonarQube, Trivy, OWASP | ühiktestid, SonarQube, Trivy | `yamllint`, `ansible-lint` |
-| Mis ehitatakse | image | image | midagi, paigaldatakse Ansible'i kood |
+| Mis ehitatakse | image | image | mitte midagi, paigaldatakse Ansible'i kood |
 | Register | Artifact Registry | Amazon ECR | puudub |
 | Kes paigaldab | Argo CD tõmbab | töövoog viib | töövoog viib |
 | Kuhu | Kubernetes Google'i pilves | Kubernetes AWS-is | virtuaalmasin web01 |

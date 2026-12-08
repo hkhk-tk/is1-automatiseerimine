@@ -9,7 +9,7 @@ tags:
 
 # Praktikum: Labori seis Kubernetese klastris
 
-6\. kohtumisel jõudis testitud image registry'sse. Täna viid Labori seisu koolitaja Kubernetese klastrisse oma namespace'i ja annad selle oleku hoidmise Argo CD-le. Kohtumise lõpuks töötab Labori seis neljas Deployment'is, andmebaas on püsikettal, rakendus avaneb Ingress'i kaudu brauseris ja Argo CD pöörab käsitsi tehtud muudatuse tagasi.
+6\. kohtumisel jõudis testitud image registrisse. Täna viid Labori seisu koolitaja Kubernetese klastrisse oma namespace'i ja annad selle oleku hoidmise Argo CD-le. Kohtumise lõpuks töötab Labori seis neljas Deployment'is, andmebaas on püsikettal, rakendus avaneb Ingress'i kaudu brauseris ja Argo CD pöörab käsitsi tehtud muudatuse tagasi.
 
 **Edenemine:** laboritahvel <http://is126.kaaren.lab.hkhk.lan> (VPN-iga).
 
@@ -97,7 +97,7 @@ kubectl describe resourcequota
 
 ### 1.2 Deployment failist
 
-YAML-i ei kirjutata nullist. Lased kubectl'il manifesti genereerida, loed läbi, mis tuli, ja lisad requests'id, sest sinu namespace'i kvoot nõuab neid. Peast kirjutatud YAML-is on taandevead ja valesti kirjutatud väljanimed, mida API server osaliselt vaikselt eirab.
+YAML-i ei kirjutata nullist. Lased kubectl'il manifesti genereerida, loed läbi, mis tuli, ja lisad requests'id, sest sinu namespace'i kvoot nõuab neid. Peast kirjutatud YAML-is on kergesti taandevead ja valesti kirjutatud väljanimed. `kubectl apply` lükkab tundmatu välja tagasi veaga `unknown field`.
 
 ```bash
 mkdir -p ~/k07-katse && cd ~/k07-katse
@@ -171,6 +171,8 @@ kill %1
 ??? success "Oodatav tulemus"
 
     Endpoints'i IP-d on samad mis pod'ide IP-d: selector leidis pod'id ja need on Ready. `curl` annab `HTTP/1.1 200 OK`.
+
+    Käsk `kubectl get endpoints` trükib ka hoiatuse, et Endpoints on aegunud ja selle asemel on EndpointSlice. Hoiatus on ootuspärane ja käsk näitab samu aadresse.
 
 ??? warning "Kui Endpoints on `<none>`"
 
@@ -461,7 +463,7 @@ kubectl run nc --rm -it --image=busybox:1.37 --restart=Never -- nc -zv rmq01 567
 
 ### 2.4 app01
 
-app01 sõltub kõigist kolmest teenusest. Compose'i `depends_on`-i Kubernetesis ei ole, seepärast ootab pod sõltuvusi **init-konteineris** `wait-deps`. See proovib TCP-ühendust andmebaasi ja järjekorra pordiga ning lõpetab alles siis, kui mõlemad vastavad. Seejärel käivitub rakenduse konteiner.
+app01 kasutab kolme teenust, aga käivitumisel ootab ainult andmebaasi ja järjekorda. Vahemälu mc01 järele ei oodata. Compose'i `depends_on`-i Kubernetesis ei ole, seepärast ootab pod sõltuvusi **init-konteineris** `wait-deps`. See proovib TCP-ühendust andmebaasi ja järjekorra pordiga ning lõpetab alles siis, kui mõlemad vastavad. Seejärel käivitub rakenduse konteiner.
 
 Rakendusel on kolm probe'i ja igaüks vastab eri küsimusele. Startup-probe annab JVM-ile käivitumiseks kuni 3 minutit. Readiness kontrollib `/health`-i, mis vaatab ka andmebaasi ja järjekorda: kui need ei vasta, ei saa pod liiklust. Liveness kontrollib `/health/live`-i, mis vaatab ainult protsessi ennast, nii et andmebaasi katkestus ei käivita rakendust uuesti.
 
@@ -767,7 +769,7 @@ Sync status ja health status on kaks eri asja. **Synced** tähendab, et klaster 
 
 ### 3.2 Soovitud olek Gitis
 
-Nüüd muudad soovitud olekut ainult Gitis ja ei käivita ise ühtegi `kubectl apply`-d. Argo CD loeb Giti iga 60 sekundi järel. Refresh-annotatsioon paneb selle kohe uuesti lugema.
+Nüüd muudad soovitud olekut ainult Gitis ja ei käivita ise ühtegi `kubectl apply`-d. Argo CD loeb Giti vaikimisi iga kolme minuti järel. Refresh-annotatsioon paneb selle kohe uuesti lugema.
 
 Muuda failis `k07-k8s/40-app.yaml` app01 Deployment'il `replicas: 2` ja lükka muudatus üles:
 

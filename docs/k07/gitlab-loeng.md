@@ -40,7 +40,7 @@ GitLab on veebirakendus, kus hoitakse Giti repositooriume ja tehakse nende ümbe
 GitLab ei ole ainus tööriist, mille saab paigaldada oma serverisse. [Gitea](https://about.gitea.com/) ja [Forgejo](https://forgejo.org/) on väiksemad ja töötavad ka nõrgas masinas. GitLab vajab vähemalt 8 GB mälu, aga selles on rohkem tööriistu ühes kohas.
 
 ??? info "Taust"
-    GitLab algas 2011. aastal avatud lähtekoodiga projektina. CI oli alguses eraldi rakendus ja alates 2015. aastast on see GitLabi osa. GitHub Actions tuli kõigile kasutajatele 2019. aastal.
+    GitLab algas 2011. aastal avatud lähtekoodiga projektina. CI oli alguses eraldi rakendus ja alates 2015. aastast on see GitLabi osa. GitHub Actions tehti kõigile kasutajatele kättesaadavaks 2019. aastal.
 
 ### Mis on GitLabi sees
 
@@ -63,7 +63,7 @@ GitLab ei ole üks programm. See koosneb samadest osadest nagu 2. kohtumise rake
     | Redis | hoiab seansse, vahemälu ja taustatööde järjekorda | Memcached ja RabbitMQ |
     | Gitaly | hoiab Giti repositooriume kettal | puudub |
 
-Runnerit joonisel ei ole, sest see ei ole GitLabi serveri osa. Runner töötab teises masinas ja küsib tööd HTTPS-i kaudu nagu brauser.
+Runnerit joonisel ei ole, sest see ei ole GitLabi serveri osa. Runner töötab eraldi masinas ja küsib GitLabilt töid HTTPS-i kaudu.
 
 ??? question "Kontrolli ennast"
     GitLabi veebileht avaneb, aga `git push` üle SSH ei tööta. Millisest osast alustad otsimist?
@@ -218,9 +218,9 @@ Levinud käivitusviise on kaks. **Shell** käivitab käsud otse runneri masinas 
 
 Runner võib olla jagatud kogu serverile, ühe rühma projektidele või seotud ühe projektiga. Aadressil gitlab.com on jagatud runnerid kohe olemas, aga nende aeg on piiratud: tasuta kontol oli 2026. aastal 400 arvutusminutit kuus. Oma serveris tuleb runner ise paigaldada ja hooldada.
 
-Kursuse GitLabis on üks jagatud runner, mis käivitab iga töö konteineris ja võtab sildita tööd. Praktikumis on runner control'is ja seotud ainult sinu projektiga, sest sellel on SSH-võti web01 jaoks. Sellist runnerit teiste projektidega ei jagata: kes saab runneris töö käivitada, saab kasutada ka selle võtit.
+Kursuse GitLabis on üks jagatud runner, mis käivitab iga töö konteineris ja võtab vastu ka töid, millel silti ei ole. Praktikumis on runner control'is ja seotud ainult sinu projektiga, sest sellel on SSH-võti web01 jaoks. Sellist runnerit teiste projektidega ei jagata: kes saab runneris töö käivitada, saab kasutada ka selle võtit.
 
-Rida `tags` töö kirjelduses ütleb, milline runner töö võtab. Töö sildiga `control` läheb runnerile, millel on sama silt.
+Rida `tags` töö kirjelduses ütleb, milline runner töö võtab. Töö sildiga `control` suunatakse runnerile, millel on sama silt.
 
 ### Runner Kubernetese klastris
 
@@ -246,7 +246,7 @@ Osad on tuttavad: pod 5. kohtumiselt ning IAM-i roll ja S3 6. kohtumiselt. Prakt
     - C. GitLab ei luba kettale kirjutada.
 
     ??? success "Vastus"
-        B. Iga töö saab uue podi. Mis peab alles jääma, hoitakse väljaspool podi: vahemälu S3-s, image registris ja artefaktid GitLabis.
+        B. Iga töö saab uue pod'i. Andmed, mis peavad pärast tööd alles jääma, hoitakse väljaspool pod'i: vahemälu S3-s, image registris ja artefaktid GitLabis.
 
 ### Test, ehitus ja avaldamine
 
@@ -289,7 +289,7 @@ Artefakti kõrval on olemas ka **vahemälu** (`cache`). Vahemälu hoiab allalaad
 
 Töö `build` ehitab dokumentatsiooni kausta `public` ja jätab selle artefaktina alles. Töö nimega `pages` on GitLabis eriline: kausta `public` sisu avaldatakse veebilehena. Seda teenust nimetatakse **GitLab Pages** ja see vastab GitHub Pagesile, kus on selle kursuse materjal. Reegel `rules` lubab avaldada ainult harust `main`, et lehel ei oleks pooleli oleva haru sisu.
 
-Sama ülesehitust näitab samm-sammult [Patrick Elseni artikkel Rusti projekti näitel](https://dev.to/xfbs/how-to-make-use-of-the-gitlab-ci-for-rust-projects-4j1o). Artikkel on aastast 2022 ja kasutab võtit `only`, mille asemel on praegu `rules`.
+Sama ülesehitust kirjeldab samm-sammult [Patrick Elseni artikkel Rusti projekti näitel](https://dev.to/xfbs/how-to-make-use-of-the-gitlab-ci-for-rust-projects-4j1o). Artikkel on aastast 2022 ja kasutab võtit `only`, mille asemel on praegu `rules`.
 
 ??? question "Kontrolli ennast"
     Töö `build` ehitas kausta `public`, aga töö `pages` ütleb, et kausta ei ole. Mis puudu on?
@@ -410,7 +410,7 @@ deploy:
 
 ## 6. Muutujad ja saladused
 
-Paroolid, tokenid ja võtmed ei lähe Giti, sest Giti ajaloost neid enam kätte ei saa. GitLabis hoitakse neid **CI/CD muutujatena** (variables). Töö saab muutuja keskkonnamuutujana.
+Paroole, tokeneid ja võtmeid Giti ei salvestata, sest Giti ajaloost on neid väga raske eemaldada. GitLabis hoitakse neid **CI/CD muutujatena** (variables). Töö saab muutuja väärtuse keskkonnamuutujana.
 
 - Muutuja saab luua projekti, rühma või kogu serveri tasemel. Rühma muutuja kehtib kõigis rühma projektides.
 - **Masked** tähendab, et väärtus peidetakse töö logis.
@@ -486,7 +486,7 @@ Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi l�
 - **Sõltuvus**: pakett, image või väline teenus ei olnud kättesaadav.
 - **Saladus**: muutuja puudub, on aegunud või on kaitstud ja töö käivitus kaitsmata harus.
 
-Roheline töövoog tähendab, et kirja pandud käsud õnnestusid. Seda, mida töövoog ei kontrolli, roheline värv ei tõesta.
+Roheline töövoog tähendab, et töövoos kirjeldatud käsud õnnestusid. Asja, mida töövoog ei kontrolli, roheline värv ei tõesta.
 
 ??? note "Tabel 7.8. Sagedased põhjused"
     | Mida näed | Põhjus |
