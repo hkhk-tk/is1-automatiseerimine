@@ -42,30 +42,11 @@ Konsooli ja Headlampi kasutad ainult vaatamiseks, et näha, kas automaatika tegi
 
     AWS CLI 2.32, OpenTofu 1.13, Terragrunt 1.2, `hashicorp/aws` 6.x, k3s 1.37, Headlamp 0.46, regioon eu-north-1. Proovitud 1.12.2026.
 
-## Teekaart
-
-Praktikum on pikk. Tabelist näed ette, kus iga osa töö käib, milliseid käske kasutad ja mis kellaks peaks osa valmis olema. Kui jääd hätta, vaata siit, kus peaksid olema.
-
-| Osa | Kus töötad | Peamised käsud | Valmis umbes |
-|---|---|---|---|
-| 1 · Esimest korda AWS-is | oma arvuti brauser, AWS-i konsool | ainult vaatad | 12.20 |
-| 2 · Tööriistad ja sisselogimine | control, `~/kursus` | `git switch -c k06-aws`, `aws login --remote`, `aws sts get-caller-identity` | 12.35 |
-| 3 · Üks masin käsitsi | control, `~/kursus` | `aws ec2 ...`, `ssh ubuntu@<IP>` | 12.45 |
-| 4 · Sama masin OpenTofuga | control, `~/kursus/k06-aws/yksik` | `tofu init`, `tofu plan`, `tofu apply`, `curl` | 12.55 |
-| 5 · Kolimine Terragrunti | control, `~/kursus/k06-aws/live/yksik` | `terragrunt init --backend-bootstrap`, `terragrunt state push`, `terragrunt destroy` | 13.00 |
-| Paus | | enne pausi klastrit ei käivita | 13.10 |
-| 6 · Klaster koodist | control, `~/kursus/k06-aws/live/klaster` | `terragrunt plan`, `terragrunt apply`, `curl $URL/health` | 13.40 |
-| 7 · Haldus ilma avatud portideta | control ja server Session Manageri kaudu, brauser | `aws ssm start-session`, `kubectl`, Headlamp `localhost:8080` | 13.55 |
-| 8 · Rikkekatse | AWS-i konsool ja control, `live/klaster` | konsoolis **Terminate instance**, `curl` tsükkel, `terragrunt apply` | 14.15 |
-| 9 · Kontroll iga push'iga | control `~/kursus` ja GitHubi veeb | `git push`, vahekaart **Actions**, **Settings → Rules** | 14.45 |
-| 10 · Koristus ja esitamine | control, `~/kursus` | `terragrunt run --all destroy`, `aws-leftovers.sh`, `git tag k06` | 15.00 |
-
-Neli kohta, mis on täna teisiti kui varasematel kordadel:
-
-- käsud käivad **control'is**, aga brauserit on vaja kolm korda, konsooli jaoks osas 1 ja 8, sisselogimiseks osas 2 ja Headlampi jaoks osas 7;
-- `aws login` sessioon aegub mõne tunni pärast. Kui käsk ütleb `ExpiredToken`, käivita uuesti `aws login --remote`;
-- `tofu` käsud käivad osas 4, alates osast 5 kasutad `terragrunt` käske. Need käivad alati kaustas `live/...`, mitte kaustas `moodulid`;
-- klaster kulutab krediiti osast 6 kuni osa 10 lõpuni. Kui pead pooleli jätma, tee enne ära osa 10 koristus.
+??? info "Mis on selles praktikumis teisiti"
+    - käsud käivad **control'is**, aga brauserit on vaja kolm korda, konsooli jaoks osas 1 ja 8, sisselogimiseks osas 2 ja Headlampi jaoks osas 7;
+    - `aws login` sessioon aegub mõne tunni pärast. Kui käsk ütleb `ExpiredToken`, käivita uuesti `aws login --remote`;
+    - `tofu` käsud käivad osas 4, alates osast 5 kasutad `terragrunt` käske. Need käivad alati kaustas `live/...`, mitte kaustas `moodulid`;
+    - klaster kulutab krediiti osast 6 kuni osa 10 lõpuni. Kui pead pooleli jätma, tee enne ära osa 10 koristus.
 
 !!! warning "Enne alustamist peab olema olemas"
 
