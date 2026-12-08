@@ -117,3 +117,36 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
     ??? success "Vastus"
         A. Argo CD hoiab klastri samas olekus, mis on Gitis kirjas. Repositoorium on seetõttu koht, kust tõde näeb.
 
+### Teine lahendus: GitHub Actions ja AWS
+
+<figure markdown="span">
+  ![Nõue muutub ülesandeks Jiras. Arendaja kirjutab koodi, proovib seda oma arvutis ja saadab GitHubi. GitHub Actions käivitab töövoo: Maven kompileerib koodi ja käivitab ühiktestid, SonarQube kontrollib koodi kvaliteeti, Trivy otsib turvaauke, Maven pakib rakenduse, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Amazon ECR. Sealt paigaldatakse rakendus Kubernetese klastrisse. Rakendust jälgivad Prometheus ja Grafana.](assets/k07_naide_actions_aws.png){ width="700" }
+  <figcaption>Joonis 7.10. Rakenduse tee nõudest töötava rakenduseni GitHub Actionsi ja AWS-iga.</figcaption>
+</figure>
+
+See joonis algab varem kui eelmine: kõigepealt on nõue ja ülesanne, alles siis kood. Töövoos on samad sammud mis eelmisel joonisel ja samas järjekorras. Rakendus on Javas ja selle ehitab Maven, nagu Labori seisu 3. kohtumisel.
+
+| | Esimene lahendus | Teine lahendus | 7. kohtumise praktikum |
+|---|---|---|---|
+| Töövoo käivitaja | Jenkins | GitHub Actions | GitLab CI |
+| Kontroll enne ehitust | SonarQube, Trivy, OWASP | ühiktestid, SonarQube, Trivy | `yamllint`, `ansible-lint` |
+| Mis ehitatakse | image | image | midagi, paigaldatakse Ansible'i kood |
+| Register | Artifact Registry | Amazon ECR | puudub |
+| Kes paigaldab | Argo CD tõmbab | töövoog viib | töövoog viib |
+| Kuhu | Kubernetes Google'i pilves | Kubernetes AWS-is | virtuaalmasin web01 |
+| Kontroll pärast paigaldust | Prometheus, Grafana | Prometheus, Grafana | töö `check` käsuga `curl` |
+
+*Tabel 7.14. Kolm lahendust kõrvuti.*
+
+Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, ehitus, paigaldus ja järelkontroll. Uues töökohas tasub kõigepealt küsida, mis tööriist millist sammu teeb.
+
+??? question "Kontrolli ennast"
+    Mõlemal joonisel skannib Trivy kaks korda. Miks ei piisa ühest korrast?
+
+    - A. Esimene kord kontrollib koodi ja selle sõltuvusi, teine kord valmis image'it koos operatsioonisüsteemi pakettidega.
+    - B. Teine kord on varuks, kui esimene ebaõnnestub.
+    - C. Trivy on aeglane ja töö jagatakse kaheks.
+
+    ??? success "Vastus"
+        A. Image'is on lisaks rakendusele ka alus-image'i paketid. Nendes olev turvaauk ei ole rakenduse koodist näha.
+
