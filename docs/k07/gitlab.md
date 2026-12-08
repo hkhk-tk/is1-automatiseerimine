@@ -51,7 +51,14 @@ Kursuse GitLab töötab kooli sisevõrgus. Konto teed ise.
 
 ### 1.2 Tee oma koopia
 
-Koopia (**fork**) on projekt sinu kontol, mida saad vabalt muuta. Ava projekt **is126-automatiseerimine / k07-starter** ja vajuta paremal üleval **Fork**. Nimeruumiks vali oma kasutajanimi ja vajuta **Fork project**.
+Koopia (**fork**) on projekt sinu kontol, mida saad vabalt muuta. Pärast sisselogimist on avaleht tühi, sest seal on ainult sinu enda projektid ja neid veel ei ole.
+
+1. Ava projekt **is126-automatiseerimine / k07-starter** aadressilt <https://gitlab.lab.hkhk.lan/is126-automatiseerimine/k07-starter>. Kui avasid GitLabi IP-aadressiga, on aadress <https://192.168.100.56/is126-automatiseerimine/k07-starter>.
+2. Vajuta paremal üleval **Fork**.
+3. Nimeruumiks vali oma kasutajanimi ja vajuta **Fork project**.
+
+??? warning "Kui projekti ei leia"
+    Kirjuta ülal otsingukasti `k07-starter` või vali vasakult menüüst **Explore** ja seal **Projects**. Kui projekt ikka ei paista, kontrolli paremalt ülevalt, et oled sisse logitud.
 
 ??? success "Oodatav tulemus"
     Aadress on `https://gitlab.lab.hkhk.lan/<kasutaja>/k07-starter` ja failide nimekirjas on `veeb.yml`, `inventory.ini`, `ansible.cfg` ja kaust `templates`.
