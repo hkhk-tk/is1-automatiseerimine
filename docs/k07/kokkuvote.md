@@ -72,13 +72,58 @@ GitLabil on sama töö jaoks oma agent, mis paigaldatakse klastrisse ja hoiab ü
 
 ## 4. Terviklahendused
 
-Töökohas on need tööriistad ühendatud üheks ahelaks. Järgmised viis joonist on eri ettevõtete lahendused lihtsamast keerulisemani. Tööriistade nimed on osalt teised, aga iga kast teeb tööd, mida sellel kursusel ise tegid.
+Töökohas on need tööriistad ühendatud üheks ahelaks. Järgmised kuus joonist on eri ettevõtete lahendused lihtsamast keerulisemani. Tööriistade nimed on osalt teised, aga iga kast teeb tööd, mida sellel kursusel ise tegid.
+
+### GitLab, Terraform ja Ansible
+
+<figure markdown="span">
+  ![Administraator teeb commit'i GitLabi. GitLabi töövoog käivitab Terraformi. Terraform hoiab olekufaili S3 ämbris ja loob AWS-i virtuaalmasina EC2. Virtuaalmasinasse paigaldatakse käivitusskriptiga Ansible ja Ansible'i playbook paigaldab Jenkinsi.](assets/k07_naide_terraform_ansible.png){ width="700" }
+  <figcaption>Joonis 7.10. Virtuaalmasin Terraformiga ja tarkvara Ansible'iga.</figcaption>
+</figure>
+
+Joonisel ei ole Kubernetest ega image'eid. Terraform loob virtuaalmasina ja Ansible paigaldab sinna tarkvara. Sama tööjaotus oli 4. kohtumisel: OpenTofu lõi masina ja Ansible seadistas selle.
+
+| Joonisel | Mida teeb | Sellel kursusel |
+|---|---|---|
+| commit GitLabi | muudatus algab repositooriumist | iga kohtumine alates teisest |
+| Terraform | loob virtuaalmasina koodist | OpenTofu, 4. kohtumine |
+| olekufail S3 ämbris | olek on ühises kohas, mitte ühe inimese arvutis | olekufail, 4. ja 6. kohtumine |
+| EC2 | virtuaalmasin AWS-is | Proxmoxi virtuaalmasin ja AWS 6. kohtumisel |
+| Ansible'i playbook | paigaldab tarkvara masinasse | Ansible, 2. kohtumine |
+
+*Tabel 7.14. Joonise osad ja nende vasted kursusel.*
+
+Terraformi ja OpenTofu käsud on töövoos samas järjekorras nagu käsitsi töötades.
+
+??? note "Tabel 7.15. Terraformi ja OpenTofu käsud järjekorras"
+    | Käsk | Mida teeb |
+    |---|---|
+    | `tofu init` | laadib alla pakkuja pistikprogrammi ja seadistab olekufaili asukoha |
+    | `tofu fmt` | vormindab koodi ühtsele kujule |
+    | `tofu validate` | kontrollib süntaksit ja tüüpe |
+    | `tofu plan` | näitab, mis luuakse, muudetakse või kustutatakse |
+    | `tofu apply` | teeb muudatused |
+    | `tofu output` | näitab väljundeid, näiteks masina IP-aadressi |
+    | `tofu state list` | loetleb ressursid, mida olekufail haldab |
+    | `tofu destroy` | kustutab ajutise keskkonna |
+
+    Töövoos käivitatakse `fmt` ja `validate` iga muudatuse korral. Käsk `apply` käivitub alles pärast seda, kui `plan` on üle vaadatud. Paroole koodi ei kirjutata, need tulevad keskkonnamuutujatest kujul `TF_VAR_nimi`.
+
+??? question "Kontrolli ennast"
+    Miks on olekufail S3 ämbris, mitte töövoo runneris?
+
+    - A. Runner alustab iga kord tühjalt, olekufail peab käivituste vahel alles jääma.
+    - B. S3 teeb Terraformi kiiremaks.
+    - C. GitLab ei luba faile runnerisse kirjutada.
+
+    ??? success "Vastus"
+        A. Ilma olekufailita ei tea Terraform, mis on juba loodud, ja proovib kõik uuesti luua.
 
 ### GitLab ja Terraform viie sammuga
 
 <figure markdown="span">
   ![Viis sammu. 1: IT-haldus loob Terraformiga Kubernetese klastri. 2: arendajad hoiavad koodi GitLabis, kus töövoog testib koodi ja ehitab image'i. 3: töövoog saadab image'i registrisse. 4: GitLab paigaldab rakenduse klastrisse. 5: klaster tõmbab image'i registrist.](assets/k07_naide_gitlab_terraform.png){ width="760" }
-  <figcaption>Joonis 7.10. Klaster Terraformiga ja rakendus GitLabi töövooga.</figcaption>
+  <figcaption>Joonis 7.11. Klaster Terraformiga ja rakendus GitLabi töövooga.</figcaption>
 </figure>
 
 Joonisel on kaks rolli. IT-haldus loob klastri ja arendajad saadavad sinna rakenduse. Pilv on siin Alibaba Cloud: ASK on selle Kubernetese teenus ja ACR image'ite register.
@@ -91,7 +136,7 @@ Joonisel on kaks rolli. IT-haldus loob klastri ja arendajad saadavad sinna raken
 | 4 | töövoog paigaldab rakenduse klastrisse | töövoog viib, nagu 7. kohtumise deploy |
 | 5 | klaster tõmbab image'i registrist | k3s tõmbas image'i Harborist |
 
-*Tabel 7.14. Viis sammu ja nende vasted kursusel.*
+*Tabel 7.16. Viis sammu ja nende vasted kursusel.*
 
 ??? question "Kontrolli ennast"
     Milline samm on IT-halduse töö ja mitu korda seda tehakse?
@@ -107,7 +152,7 @@ Joonisel on kaks rolli. IT-haldus loob klastri ja arendajad saadavad sinna raken
 
 <figure markdown="span">
   ![Internetist tuleb liiklus ruuterisse, mis suunab pordid 22, 80 ja 443 tootmisserverisse. Seal võtab Traefik päringud vastu ja suunab need hostinime järgi: company.com läheb rakendusele, dev.company.com alamnimed testserveri keskkondadele ja gitlab.company.com teenuste serverisse. Tootmisserveris on rakendus, sertifikaadid ja GitLab Runner. Testserveris on ehitus, kaks muudatuse testkeskkonda ja teine runner. Teenuste serveris on GitLab, Portainer, Harbor ja logide kogumine.](assets/k07_naide_traefik_docker.png){ width="820" }
-  <figcaption>Joonis 7.11. Väikese ettevõtte lahendus kolme serveri, Dockeri ja GitLabiga.</figcaption>
+  <figcaption>Joonis 7.12. Väikese ettevõtte lahendus kolme serveri, Dockeri ja GitLabiga.</figcaption>
 </figure>
 
 Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm serverit ja igas töötavad konteinerid Dockeriga. See on kõige lähemal kursuse laborile.
@@ -121,7 +166,7 @@ Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm se
 | Traefik | suunab päringu hostinime järgi õigesse konteinerisse | Nginx, Kubernetesel Ingress |
 | Let's Encrypt | HTTPS-sertifikaadid | sellel kursusel ei olnud |
 
-*Tabel 7.15. Joonise osad ja nende vasted kursusel.*
+*Tabel 7.17. Joonise osad ja nende vasted kursusel.*
 
 ??? question "Kontrolli ennast"
     Miks on runner nii tootmis- kui ka testserveris, mitte ainult teenuste serveris GitLabi kõrval?
@@ -137,7 +182,7 @@ Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm se
 
 <figure markdown="span">
   ![Nõue muutub ülesandeks Jiras. Arendaja kirjutab koodi, proovib seda oma arvutis ja saadab GitHubi. GitHub Actions käivitab töövoo: Maven kompileerib koodi ja käivitab ühiktestid, SonarQube kontrollib koodi kvaliteeti, Trivy otsib turvaauke, Maven pakib rakenduse, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Amazon ECR. Sealt paigaldatakse rakendus Kubernetese klastrisse. Rakendust jälgivad Prometheus ja Grafana.](assets/k07_naide_actions_aws.png){ width="700" }
-  <figcaption>Joonis 7.12. Rakenduse tee nõudest töötava rakenduseni GitHub Actionsi ja AWS-iga.</figcaption>
+  <figcaption>Joonis 7.13. Rakenduse tee nõudest töötava rakenduseni GitHub Actionsi ja AWS-iga.</figcaption>
 </figure>
 
 See joonis algab varem kui teised: kõigepealt on nõue ja ülesanne, alles siis kood. Töövoos on kontroll, ehitus ja paigaldus samas järjekorras nagu teistel joonistel. Rakendus on Javas ja selle ehitab Maven, nagu Labori seisu 3. kohtumisel.
@@ -148,7 +193,7 @@ Suuremas ettevõttes on töövoos rohkem samme ja paigalduse teeb eraldi tööri
 
 <figure markdown="span">
   ![Arendaja saadab koodi GitHubi. Jenkins käivitab esimese töövoo: SonarQube, Trivy ja OWASP skannivad koodi, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Artifact Registry. Paigalduse kirjeldus on teises GitHubi repositooriumis Helmi kujul ja Argo CD tõmbab selle Kubernetese klastrisse. Teine töövoog loob klastri Terraformiga. Klastrit jälgivad Prometheus ja Grafana ning kasutaja jõuab rakenduseni domeeni kaudu.](assets/k07_naide_gcp.png){ width="860" }
-  <figcaption>Joonis 7.13. Rakenduse tee koodist kasutajani Google'i pilves. Allikas: gcpcloudhub.in.</figcaption>
+  <figcaption>Joonis 7.14. Rakenduse tee koodist kasutajani Google'i pilves. Allikas: gcpcloudhub.in.</figcaption>
 </figure>
 
 Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine loob Terraformiga klastri, kus rakendus töötab.
@@ -167,7 +212,7 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
 | Prometheus, Grafana | jälgivad, kas rakendus töötab | sellel kursusel ei olnud |
 | Hostinger | domeeninimi ja HTTPS | sellel kursusel ei olnud |
 
-*Tabel 7.16. Joonise tööriistad ja nende vasted kursusel.*
+*Tabel 7.18. Joonise tööriistad ja nende vasted kursusel.*
 
 ??? question "Kontrolli ennast"
     Kes joonisel paigaldab uue versiooni klastrisse?
@@ -201,7 +246,7 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
 | Kuhu | Kubernetes Google'i pilves | Kubernetes AWS-is | virtuaalmasin web01 |
 | Kontroll pärast paigaldust | Prometheus, Grafana | Prometheus, Grafana | töö `check` käsuga `curl` |
 
-*Tabel 7.17. Kolm lahendust kõrvuti.*
+*Tabel 7.19. Kolm lahendust kõrvuti.*
 
 Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, ehitus, paigaldus ja järelkontroll. Uues töökohas tasub kõigepealt küsida, mis tööriist millist sammu teeb.
 
@@ -219,7 +264,7 @@ Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, eh
 
 <figure markdown="span">
   ![Kood läheb GitHubi ja Tekton käivitab töövoo viie sammuga: commit'i kontroll, ehitus, turvakontroll, avaldamine ja paigaldus. Iga sammu all on tööriist: Jira ja muudatuste logi, Nexus, SonarQube, Harbor ning Argo CD koos Dockeri ja Helmiga. Paigaldus läheb Kubernetese keskkondadesse Test, QA ja Perf, mille tulemused kogub ReportPortal. Üleval on kogu ahelat toetavad teenused: Keycloak, Grafana ja Prometheus, Vault ning OpenSearch.](assets/k07_naide_suur_ettevote.png){ width="860" }
-  <figcaption>Joonis 7.14. Suure ettevõtte töövoog koos tugiteenustega.</figcaption>
+  <figcaption>Joonis 7.15. Suure ettevõtte töövoog koos tugiteenustega.</figcaption>
 </figure>
 
 Suures ettevõttes on tööriistu palju rohkem. Joonist loe keskmisest reast: seal on viis sammu ja need on samad mis eelmistel joonistel.
