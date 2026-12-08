@@ -70,13 +70,85 @@ GitLabil on sama töö jaoks oma agent, mis paigaldatakse klastrisse ja hoiab ü
 
 5\. kohtumise lisaülesandes saad Argo CD oma k3s klastrisse paigaldada.
 
-## 4. Terviklahendus ühel pildil
+## 4. Terviklahendused
 
-Töökohas on need tööriistad ühendatud üheks ahelaks. Joonisel on ühe ettevõtte lahendus Google'i pilves. Tööriistade nimed on osalt teised, aga iga kast teeb tööd, mida sellel kursusel ise tegid.
+Töökohas on need tööriistad ühendatud üheks ahelaks. Järgmised viis joonist on eri ettevõtete lahendused lihtsamast keerulisemani. Tööriistade nimed on osalt teised, aga iga kast teeb tööd, mida sellel kursusel ise tegid.
+
+### GitLab ja Terraform viie sammuga
+
+<figure markdown="span">
+  ![Viis sammu. 1: IT-haldus loob Terraformiga Kubernetese klastri. 2: arendajad hoiavad koodi GitLabis, kus töövoog testib koodi ja ehitab image'i. 3: töövoog saadab image'i registrisse. 4: GitLab paigaldab rakenduse klastrisse. 5: klaster tõmbab image'i registrist.](assets/k07_naide_gitlab_terraform.png){ width="760" }
+  <figcaption>Joonis 7.10. Klaster Terraformiga ja rakendus GitLabi töövooga.</figcaption>
+</figure>
+
+Joonisel on kaks rolli. IT-haldus loob klastri ja arendajad saadavad sinna rakenduse. Pilv on siin Alibaba Cloud: ASK on selle Kubernetese teenus ja ACR image'ite register.
+
+| Samm | Mida tehakse | Sellel kursusel |
+|---|---|---|
+| 1 | klaster luuakse koodist käskudega `init`, `plan` ja `apply` | OpenTofu, 4. ja 6. kohtumine |
+| 2 | kood on GitLabis, töövoog testib ja ehitab image'i | GitLab CI, image 3. kohtumisel |
+| 3 | image saadetakse registrisse | Harbor |
+| 4 | töövoog paigaldab rakenduse klastrisse | töövoog viib, nagu 7. kohtumise deploy |
+| 5 | klaster tõmbab image'i registrist | k3s tõmbas image'i Harborist |
+
+*Tabel 7.14. Viis sammu ja nende vasted kursusel.*
+
+??? question "Kontrolli ennast"
+    Milline samm on IT-halduse töö ja mitu korda seda tehakse?
+
+    - A. Samm 1. Klaster luuakse üks kord ja muudetakse harva.
+    - B. Samm 3. Image saadetakse registrisse iga päev.
+    - C. Kõik viis sammu iga muudatuse korral.
+
+    ??? success "Vastus"
+        A. Taristu luuakse harva, rakendus muutub iga päev. Seepärast on need eraldi töövood ja sageli ka eraldi repositooriumid.
+
+### Kolm serverit ilma Kubernetesteta
+
+<figure markdown="span">
+  ![Internetist tuleb liiklus ruuterisse, mis suunab pordid 22, 80 ja 443 tootmisserverisse. Seal võtab Traefik päringud vastu ja suunab need hostinime järgi: company.com läheb rakendusele, dev.company.com alamnimed testserveri keskkondadele ja gitlab.company.com teenuste serverisse. Tootmisserveris on rakendus, sertifikaadid ja GitLab Runner. Testserveris on ehitus, kaks muudatuse testkeskkonda ja teine runner. Teenuste serveris on GitLab, Portainer, Harbor ja logide kogumine.](assets/k07_naide_traefik_docker.png){ width="820" }
+  <figcaption>Joonis 7.11. Väikese ettevõtte lahendus kolme serveri, Dockeri ja GitLabiga.</figcaption>
+</figure>
+
+Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm serverit ja igas töötavad konteinerid Dockeriga. See on kõige lähemal kursuse laborile.
+
+| Joonisel | Mida see teeb | Sellel kursusel |
+|---|---|---|
+| teenuste server: GitLab, Harbor | kood, töövood ja image'ite register oma serveris | kooli GitLab ja Harbor |
+| GitLab Runner tootmis- ja testserveris | töö käivitub masinas, kuhu paigaldatakse | runner control'is |
+| testserver, keskkonnad muudatuste jaoks | muudatus proovitakse läbi enne tootmist | staging 6. kohtumisel |
+| tootmisserver | rakendus, mida kasutajad näevad | web01 |
+| Traefik | suunab päringu hostinime järgi õigesse konteinerisse | Nginx, Kubernetesel Ingress |
+| Let's Encrypt | HTTPS-sertifikaadid | sellel kursusel ei olnud |
+
+*Tabel 7.15. Joonise osad ja nende vasted kursusel.*
+
+??? question "Kontrolli ennast"
+    Miks on runner nii tootmis- kui ka testserveris, mitte ainult teenuste serveris GitLabi kõrval?
+
+    - A. GitLab nõuab vähemalt kahte runnerit.
+    - B. Töö käivitub selles masinas, kus on runner. Paigaldus tootmisse peab käivituma tootmisserveris ja test testserveris.
+    - C. Nii on töövoog kiirem.
+
+    ??? success "Vastus"
+        B. Runner käivitab käsud oma masinas. Sama põhjusega oli praktikumi runner control'is: seal oli võti, millega web01-le pääseb.
+
+### GitHub Actions ja AWS
+
+<figure markdown="span">
+  ![Nõue muutub ülesandeks Jiras. Arendaja kirjutab koodi, proovib seda oma arvutis ja saadab GitHubi. GitHub Actions käivitab töövoo: Maven kompileerib koodi ja käivitab ühiktestid, SonarQube kontrollib koodi kvaliteeti, Trivy otsib turvaauke, Maven pakib rakenduse, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Amazon ECR. Sealt paigaldatakse rakendus Kubernetese klastrisse. Rakendust jälgivad Prometheus ja Grafana.](assets/k07_naide_actions_aws.png){ width="700" }
+  <figcaption>Joonis 7.12. Rakenduse tee nõudest töötava rakenduseni GitHub Actionsi ja AWS-iga.</figcaption>
+</figure>
+
+See joonis algab varem kui teised: kõigepealt on nõue ja ülesanne, alles siis kood. Töövoos on kontroll, ehitus ja paigaldus samas järjekorras nagu teistel joonistel. Rakendus on Javas ja selle ehitab Maven, nagu Labori seisu 3. kohtumisel.
+
+### Jenkins, Argo CD ja Google'i pilv
+
+Suuremas ettevõttes on töövoos rohkem samme ja paigalduse teeb eraldi tööriist. Joonisel on lahendus Google'i pilves.
 
 <figure markdown="span">
   ![Arendaja saadab koodi GitHubi. Jenkins käivitab esimese töövoo: SonarQube, Trivy ja OWASP skannivad koodi, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Artifact Registry. Paigalduse kirjeldus on teises GitHubi repositooriumis Helmi kujul ja Argo CD tõmbab selle Kubernetese klastrisse. Teine töövoog loob klastri Terraformiga. Klastrit jälgivad Prometheus ja Grafana ning kasutaja jõuab rakenduseni domeeni kaudu.](assets/k07_naide_gcp.png){ width="860" }
-  <figcaption>Joonis 7.6. Rakenduse tee koodist kasutajani Google'i pilves. Allikas: gcpcloudhub.in.</figcaption>
+  <figcaption>Joonis 7.13. Rakenduse tee koodist kasutajani Google'i pilves. Allikas: gcpcloudhub.in.</figcaption>
 </figure>
 
 Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine loob Terraformiga klastri, kus rakendus töötab.
@@ -95,7 +167,7 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
 | Prometheus, Grafana | jälgivad, kas rakendus töötab | sellel kursusel ei olnud |
 | Hostinger | domeeninimi ja HTTPS | sellel kursusel ei olnud |
 
-*Tabel 7.11. Joonise tööriistad ja nende vasted kursusel.*
+*Tabel 7.16. Joonise tööriistad ja nende vasted kursusel.*
 
 ??? question "Kontrolli ennast"
     Kes joonisel paigaldab uue versiooni klastrisse?
@@ -117,16 +189,9 @@ Joonisel on kaks töövoogu. Esimene viib rakenduse koodist klastrisse. Teine lo
     ??? success "Vastus"
         A. Argo CD hoiab klastri samas olekus, mis on Gitis kirjas. Repositoorium on seetõttu koht, kust tõde näeb.
 
-### Teine lahendus: GitHub Actions ja AWS
+### Kolm lahendust kõrvuti
 
-<figure markdown="span">
-  ![Nõue muutub ülesandeks Jiras. Arendaja kirjutab koodi, proovib seda oma arvutis ja saadab GitHubi. GitHub Actions käivitab töövoo: Maven kompileerib koodi ja käivitab ühiktestid, SonarQube kontrollib koodi kvaliteeti, Trivy otsib turvaauke, Maven pakib rakenduse, Docker ehitab image'i, Trivy skannib image'i ja see läheb registrisse Amazon ECR. Sealt paigaldatakse rakendus Kubernetese klastrisse. Rakendust jälgivad Prometheus ja Grafana.](assets/k07_naide_actions_aws.png){ width="700" }
-  <figcaption>Joonis 7.10. Rakenduse tee nõudest töötava rakenduseni GitHub Actionsi ja AWS-iga.</figcaption>
-</figure>
-
-See joonis algab varem kui eelmine: kõigepealt on nõue ja ülesanne, alles siis kood. Töövoos on samad sammud mis eelmisel joonisel ja samas järjekorras. Rakendus on Javas ja selle ehitab Maven, nagu Labori seisu 3. kohtumisel.
-
-| | Esimene lahendus | Teine lahendus | 7. kohtumise praktikum |
+| | Jenkins ja Google'i pilv | GitHub Actions ja AWS | 7. kohtumise praktikum |
 |---|---|---|---|
 | Töövoo käivitaja | Jenkins | GitHub Actions | GitLab CI |
 | Kontroll enne ehitust | SonarQube, Trivy, OWASP | ühiktestid, SonarQube, Trivy | `yamllint`, `ansible-lint` |
@@ -136,12 +201,12 @@ See joonis algab varem kui eelmine: kõigepealt on nõue ja ülesanne, alles sii
 | Kuhu | Kubernetes Google'i pilves | Kubernetes AWS-is | virtuaalmasin web01 |
 | Kontroll pärast paigaldust | Prometheus, Grafana | Prometheus, Grafana | töö `check` käsuga `curl` |
 
-*Tabel 7.14. Kolm lahendust kõrvuti.*
+*Tabel 7.17. Kolm lahendust kõrvuti.*
 
 Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, ehitus, paigaldus ja järelkontroll. Uues töökohas tasub kõigepealt küsida, mis tööriist millist sammu teeb.
 
 ??? question "Kontrolli ennast"
-    Mõlemal joonisel skannib Trivy kaks korda. Miks ei piisa ühest korrast?
+    Kahel viimasel joonisel skannib Trivy kaks korda. Miks ei piisa ühest korrast?
 
     - A. Esimene kord kontrollib koodi ja selle sõltuvusi, teine kord valmis image'it koos operatsioonisüsteemi pakettidega.
     - B. Teine kord on varuks, kui esimene ebaõnnestub.
@@ -150,41 +215,11 @@ Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, eh
     ??? success "Vastus"
         A. Image'is on lisaks rakendusele ka alus-image'i paketid. Nendes olev turvaauk ei ole rakenduse koodist näha.
 
-### Kolmas lahendus: kolm serverit ilma Kubernetesteta
-
-<figure markdown="span">
-  ![Internetist tuleb liiklus ruuterisse, mis suunab pordid 22, 80 ja 443 tootmisserverisse. Seal võtab Traefik päringud vastu ja suunab need hostinime järgi: company.com läheb rakendusele, dev.company.com alamnimed testserveri keskkondadele ja gitlab.company.com teenuste serverisse. Tootmisserveris on rakendus, sertifikaadid ja GitLab Runner. Testserveris on ehitus, kaks muudatuse testkeskkonda ja teine runner. Teenuste serveris on GitLab, Portainer, Harbor ja logide kogumine.](assets/k07_naide_traefik_docker.png){ width="820" }
-  <figcaption>Joonis 7.11. Väikese ettevõtte lahendus kolme serveri, Dockeri ja GitLabiga.</figcaption>
-</figure>
-
-Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm serverit ja igas töötavad konteinerid Dockeriga. See on kõige lähemal kursuse laborile.
-
-| Joonisel | Mida see teeb | Sellel kursusel |
-|---|---|---|
-| teenuste server: GitLab, Harbor | kood, töövood ja image'ite register oma serveris | kooli GitLab ja Harbor |
-| GitLab Runner tootmis- ja testserveris | töö käivitub masinas, kuhu paigaldatakse | runner control'is |
-| testserver, keskkonnad muudatuste jaoks | muudatus proovitakse läbi enne tootmist | staging 6. kohtumisel |
-| tootmisserver | rakendus, mida kasutajad näevad | web01 |
-| Traefik | suunab päringu hostinime järgi õigesse konteinerisse | Nginx, Kubernetesel Ingress |
-| Let's Encrypt | HTTPS-sertifikaadid | sellel kursusel ei olnud |
-
-*Tabel 7.15. Kolmanda joonise osad ja nende vasted kursusel.*
-
-??? question "Kontrolli ennast"
-    Miks on runner nii tootmis- kui ka testserveris, mitte ainult teenuste serveris GitLabi kõrval?
-
-    - A. GitLab nõuab vähemalt kahte runnerit.
-    - B. Töö käivitub selles masinas, kus on runner. Paigaldus tootmisse peab käivituma tootmisserveris ja test testserveris.
-    - C. Nii on töövoog kiirem.
-
-    ??? success "Vastus"
-        B. Runner käivitab käsud oma masinas. Sama põhjusega oli praktikumi runner control'is: seal oli võti, millega web01-le pääseb.
-
-### Neljas lahendus: suur ettevõte
+### Suur ettevõte
 
 <figure markdown="span">
   ![Kood läheb GitHubi ja Tekton käivitab töövoo viie sammuga: commit'i kontroll, ehitus, turvakontroll, avaldamine ja paigaldus. Iga sammu all on tööriist: Jira ja muudatuste logi, Nexus, SonarQube, Harbor ning Argo CD koos Dockeri ja Helmiga. Paigaldus läheb Kubernetese keskkondadesse Test, QA ja Perf, mille tulemused kogub ReportPortal. Üleval on kogu ahelat toetavad teenused: Keycloak, Grafana ja Prometheus, Vault ning OpenSearch.](assets/k07_naide_suur_ettevote.png){ width="860" }
-  <figcaption>Joonis 7.12. Suure ettevõtte töövoog koos tugiteenustega.</figcaption>
+  <figcaption>Joonis 7.14. Suure ettevõtte töövoog koos tugiteenustega.</figcaption>
 </figure>
 
 Suures ettevõttes on tööriistu palju rohkem. Joonist loe keskmisest reast: seal on viis sammu ja need on samad mis eelmistel joonistel.
@@ -203,4 +238,3 @@ Suures ettevõttes on tööriistu palju rohkem. Joonist loe keskmisest reast: se
 - **OpenSearch** kogub kõigi teenuste logid ühte kohta.
 
 Tundmatu tööriista nimi ei tähenda tundmatut tööd. Uue nime juures tasub küsida, millise viiest sammust see teeb või millist tugiteenust pakub.
-
