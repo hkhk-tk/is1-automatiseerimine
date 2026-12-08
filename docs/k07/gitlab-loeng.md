@@ -361,6 +361,32 @@ deploy:
 
 Haru `main` on GitLabis vaikimisi **kaitstud haru** (protected branch). Sinna saavad liita ja push'ida ainult Maintainer'i õigusega liikmed. Developer teeb haru ja muudatustaotluse.
 
+### Keskkonnad
+
+**Keskkond** (environment) on koht, kuhu rakendus paigaldatakse, näiteks tootmine. Võti `environment` seob paigalduse töö keskkonnaga. GitLab näitab siis lehel **Operate → Environments**, milline versioon kus töötab ja kes selle millal paigaldas.
+
+```mermaid
+flowchart LR
+  M["haru main"] --> P["keskkond production<br>kasutajad"]
+  T["haru uus-tekst<br>muudatustaotlus"] --> R["keskkond review/uus-tekst<br>ajutine koopia"]
+```
+
+<figure markdown="span">
+  <figcaption>Joonis 7.9. Haru `main` paigaldatakse tootmisse, muudatustaotluse haru ajutisse keskkonda (Talvik, 2026).</figcaption>
+</figure>
+
+Suuremates projektides saab iga muudatustaotlus oma ajutise keskkonna (review app). Ülevaataja näeb muudatust töötavas rakenduses enne liitmist. Kui haru liidetakse, keskkond kustutatakse. Kubernetese klastris on iga selline keskkond eraldi nimeruum.
+
+```yaml
+deploy:
+  stage: deploy
+  environment: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - ansible-playbook veeb.yml
+```
+
 ??? question "Kontrolli ennast"
     Kust näeb pool aastat hiljem, kes muutis web01 lehe teksti ja kes selle heaks kiitis?
 
