@@ -142,6 +142,15 @@ haigla/                     rühm
     └── paigaldus           projekt
 ```
 
+Sama ülesehitust näeb GitLabi enda juures, sest ettevõte hoiab oma projektide nimekirja avalikult ([GitLabi käsiraamat, projektid](https://handbook.gitlab.com/handbook/engineering/projects/)). Projekti asukohast saab lugeda, kelle oma see on.
+
+```text
+gitlab-org/charts/ai-gateway-helm-chart      toote rühm, Helmi pakettide alamrühm
+gitlab-com/gl-infra/argocd/apps              ettevõtte rühm, taristu alamrühm, Argo CD
+```
+
+Rühmas `gitlab-org` on toode ise ja rühmas `gitlab-com` ettevõtte enda töö, näiteks taristu ja veebileht. Nimekirjas on iga projekti juures kirjas ka ülevaatajad ja hooldajad.
+
 ??? question "Kontrolli ennast"
     Uus töötaja peab saama lugeda kõiki taristu projekte, aga patsiendiportaali koodi ta näha ei tohi. Kuhu ta liikmeks lisatakse?
 
