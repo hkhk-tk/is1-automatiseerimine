@@ -150,3 +150,33 @@ Kolmes lahenduses on tööriistad erinevad, aga järjekord on sama: kontroll, eh
     ??? success "Vastus"
         A. Image'is on lisaks rakendusele ka alus-image'i paketid. Nendes olev turvaauk ei ole rakenduse koodist näha.
 
+### Kolmas lahendus: kolm serverit ilma Kubernetesteta
+
+<figure markdown="span">
+  ![Internetist tuleb liiklus ruuterisse, mis suunab pordid 22, 80 ja 443 tootmisserverisse. Seal võtab Traefik päringud vastu ja suunab need hostinime järgi: company.com läheb rakendusele, dev.company.com alamnimed testserveri keskkondadele ja gitlab.company.com teenuste serverisse. Tootmisserveris on rakendus, sertifikaadid ja GitLab Runner. Testserveris on ehitus, kaks muudatuse testkeskkonda ja teine runner. Teenuste serveris on GitLab, Portainer, Harbor ja logide kogumine.](assets/k07_naide_traefik_docker.png){ width="820" }
+  <figcaption>Joonis 7.11. Väikese ettevõtte lahendus kolme serveri, Dockeri ja GitLabiga.</figcaption>
+</figure>
+
+Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm serverit ja igas töötavad konteinerid Dockeriga. See on kõige lähemal kursuse laborile.
+
+| Joonisel | Mida see teeb | Sellel kursusel |
+|---|---|---|
+| teenuste server: GitLab, Harbor | kood, töövood ja image'ite register oma serveris | kooli GitLab ja Harbor |
+| GitLab Runner tootmis- ja testserveris | töö käivitub masinas, kuhu paigaldatakse | runner control'is |
+| testserver, keskkonnad muudatuste jaoks | muudatus proovitakse läbi enne tootmist | staging 6. kohtumisel |
+| tootmisserver | rakendus, mida kasutajad näevad | web01 |
+| Traefik | suunab päringu hostinime järgi õigesse konteinerisse | Nginx, Kubernetesel Ingress |
+| Let's Encrypt | HTTPS-sertifikaadid | sellel kursusel ei olnud |
+
+*Tabel 7.15. Kolmanda joonise osad ja nende vasted kursusel.*
+
+??? question "Kontrolli ennast"
+    Miks on runner nii tootmis- kui ka testserveris, mitte ainult teenuste serveris GitLabi kõrval?
+
+    - A. GitLab nõuab vähemalt kahte runnerit.
+    - B. Töö käivitub selles masinas, kus on runner. Paigaldus tootmisse peab käivituma tootmisserveris ja test testserveris.
+    - C. Nii on töövoog kiirem.
+
+    ??? success "Vastus"
+        B. Runner käivitab käsud oma masinas. Sama põhjusega oli praktikumi runner control'is: seal oli võti, millega web01-le pääseb.
+
