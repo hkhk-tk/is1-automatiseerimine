@@ -124,11 +124,11 @@ nav:
           - Praktikum: k06/lab.md
           - AWS-i reeglid: kodutood/aws-reeglid.md
       - 7. kohtumine · GitLab CI ja lõpetamine:
+          - Lõpetamine: k07/index.md
           - Loeng: k07/gitlab-loeng.md
           - Praktikum: k07/gitlab.md
           - Oma projekt GitLabis: k07/oma-projekt.md
           - Kokkuvõte: k07/kokkuvote.md
-          - Lõpetamine: k07/index.md
   - Lisaülesanded:
       - GitHub Actions:
           - Loeng: ci/loeng.md
