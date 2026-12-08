@@ -180,3 +180,27 @@ Väikeses ettevõttes ei ole Kubernetest sageli vaja. Sellel joonisel on kolm se
     ??? success "Vastus"
         B. Runner käivitab käsud oma masinas. Sama põhjusega oli praktikumi runner control'is: seal oli võti, millega web01-le pääseb.
 
+### Neljas lahendus: suur ettevõte
+
+<figure markdown="span">
+  ![Kood läheb GitHubi ja Tekton käivitab töövoo viie sammuga: commit'i kontroll, ehitus, turvakontroll, avaldamine ja paigaldus. Iga sammu all on tööriist: Jira ja muudatuste logi, Nexus, SonarQube, Harbor ning Argo CD koos Dockeri ja Helmiga. Paigaldus läheb Kubernetese keskkondadesse Test, QA ja Perf, mille tulemused kogub ReportPortal. Üleval on kogu ahelat toetavad teenused: Keycloak, Grafana ja Prometheus, Vault ning OpenSearch.](assets/k07_naide_suur_ettevote.png){ width="860" }
+  <figcaption>Joonis 7.12. Suure ettevõtte töövoog koos tugiteenustega.</figcaption>
+</figure>
+
+Suures ettevõttes on tööriistu palju rohkem. Joonist loe keskmisest reast: seal on viis sammu ja need on samad mis eelmistel joonistel.
+
+1. **Validate commit**: kas muudatus on seotud ülesandega.
+2. **Build**: rakendus ehitatakse.
+3. **SAST/SCA**: koodist ja sõltuvustest otsitakse turvaauke.
+4. **Publish**: image läheb registrisse, siin Harborisse.
+5. **Deploy**: Argo CD paigaldab rakenduse keskkondadesse Test, QA ja Perf.
+
+Ülejäänud kastid on tugiteenused, mida kõik sammud kasutavad.
+
+- **Keycloak** kontrollib, kes on sisse logitud.
+- **Vault** hoiab saladusi. Sama tööd tegid kursusel Ansible Vault ja GitLabi kaitstud muutujad.
+- **Prometheus ja Grafana** jälgivad, kas teenused töötavad.
+- **OpenSearch** kogub kõigi teenuste logid ühte kohta.
+
+Tundmatu tööriista nimi ei tähenda tundmatut tööd. Uue nime juures tasub küsida, millise viiest sammust see teeb või millist tugiteenust pakub.
+
