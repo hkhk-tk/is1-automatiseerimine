@@ -66,4 +66,6 @@ Kubernetese klastrites kasutatakse sageli teist viisi. [Argo CD](https://argo-cd
     | Käsitsi muudatus serveris | jääb alles järgmise käivituseni | taastatakse kohe |
     | Kus kasutatakse | serverid, VM-id, pilveressursid | Kubernetese klastrid |
 
+GitLabil on sama töö jaoks oma agent, mis paigaldatakse klastrisse ja hoiab ühendust GitLabiga. Muudatuste tõmbamiseks kasutatakse koos agendiga tavaliselt tööriista Flux. Terve näide AWS-i klastriga on töötoas [GitLab for EKS](https://gitlab-for-eks.awsworkshop.io/040_gitlab_gitops_via_agent.html).
+
 5\. kohtumise lisaülesandes saad Argo CD oma k3s klastrisse paigaldada.

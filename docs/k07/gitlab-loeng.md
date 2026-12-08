@@ -175,6 +175,57 @@ Runner võib olla jagatud kogu serverile või seotud ühe projektiga. Praktikumi
 
 Rida `tags` töö kirjelduses ütleb, milline runner töö võtab. Töö sildiga `control` läheb runnerile, millel on sama silt.
 
+### Test, ehitus ja avaldamine
+
+Praktikumi töövoog seadistab serverit. Tarkvaraprojektis on töövoos tavaliselt kolm etappi: testid, ehitus ja avaldamine. Selle jaoks on vaja kahte võtit, mida praktikumis ei kasutata.
+
+- **`image`** ütleb, millises konteineris töö käivitub. Docker-runner teeb iga töö jaoks uue konteineri ja tööriistad tulevad image'ist.
+- **`artifacts`** jätab töö tulemuse alles. Iga töö algab tühjast kaustast, seepärast tuleb ehitatud failid järgmisele tööle edasi anda. Artefakti saab ka GitLabi veebist alla laadida.
+
+```yaml
+stages: [test, build, publish]
+
+test:
+  stage: test
+  image: python:3.13
+  script:
+    - pip install -r requirements.txt
+    - pytest
+
+build:
+  stage: build
+  image: python:3.13
+  script:
+    - pip install mkdocs-material
+    - mkdocs build -d public
+  artifacts:
+    paths: [public]
+
+pages:
+  stage: publish
+  image: alpine:3.22
+  script:
+    - ls public
+  artifacts:
+    paths: [public]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+```
+
+Töö `build` ehitab dokumentatsiooni kausta `public` ja jätab selle artefaktina alles. Töö nimega `pages` on GitLabis eriline: kausta `public` sisu avaldatakse veebilehena. Seda teenust nimetatakse **GitLab Pages** ja see vastab GitHub Pagesile, kus on selle kursuse materjal. Reegel `rules` lubab avaldada ainult harust `main`, et lehel ei oleks pooleli oleva haru sisu.
+
+Sama ülesehitust näitab samm-sammult [Patrick Elseni artikkel Rusti projekti näitel](https://dev.to/xfbs/how-to-make-use-of-the-gitlab-ci-for-rust-projects-4j1o). Artikkel on aastast 2022 ja kasutab võtit `only`, mille asemel on praegu `rules`.
+
+??? question "Kontrolli ennast"
+    Töö `build` ehitas kausta `public`, aga töö `pages` ütleb, et kausta ei ole. Mis puudu on?
+
+    - A. Tööl `build` puudub `artifacts`.
+    - B. Tööl `pages` puudub `image`.
+    - C. Runner on liiga aeglane.
+
+    ??? success "Vastus"
+        A. Iga töö algab tühjast kaustast. Ilma artefaktita kaovad ehitatud failid koos töö konteineriga.
+
 ## 4. GitHub Actions ja GitLab CI kõrvuti
 
 Sama kontroll näeb kahes tööriistas välja nii. GitHub Actions:
@@ -206,6 +257,8 @@ GitLab toob koodi runnerisse ise, seepärast eraldi sammu selleks ei ole. Käivi
     | Kogu käivitus | workflow run | pipeline |
     | Tööde järjekord | `needs:` | `stages:`, lisaks on olemas `needs:` |
     | Töö sisu | `steps:` | `script:` |
+    | Failid tööde vahel | `actions/upload-artifact` | `artifacts:` |
+    | Veebileht repositooriumist | GitHub Pages | GitLab Pages |
     | Valmis tükid | action, võti `uses:` | `include:` ja komponendid |
     | Kus töö käivitub | `runs-on:` | `tags:` ja runner |
     | Millal töö käivitub | `on:` | `rules:` |
