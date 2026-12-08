@@ -25,7 +25,7 @@ Viimasel kohtumisel paned GitLabi töövoo web01 seadistama, teed lõputesti ja 
 | 6 | [AWS ja GitHub Actions](../k06/lab.md) | tag `k06`, Classroom 50 |
 | 7 | [GitLab CI](gitlab.md) ja [oma projekt GitLabis](oma-projekt.md) | töövoog GitLabis, laboritahvel |
 
-*Tabel 7.9. Praktikumid ja koht, kus tulemust näed.*
+*Tabel 7.10. Praktikumid ja koht, kus tulemust näed.*
 
 Iga praktikumi tulemuse näed Classroom 50-s ja oma repositooriumis **Releases** all. Kui tag on olemas, aga tulemus on punane, ava tag'i juures automaatkontrolli logi. Seal on kirjas, milline kontroll ei õnnestunud.
 

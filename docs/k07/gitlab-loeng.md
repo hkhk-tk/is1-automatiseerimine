@@ -172,7 +172,9 @@ Levinud käivitusviise on kaks. **Shell** käivitab käsud otse runneri masinas 
     | Tööriistad | peavad olema masinasse paigaldatud | tulevad image'ist |
     | Millal sobib | töö vajab masina SSH-võtit või võrku | ehitus ja testid, mis ei tohi üksteist segada |
 
-Runner võib olla jagatud kogu serverile või seotud ühe projektiga. Praktikumis on runner control'is ja seotud ainult sinu projektiga, sest sellel on SSH-võti web01 jaoks. Sellist runnerit teiste projektidega ei jagata: kes saab runneris töö käivitada, saab kasutada ka selle võtit.
+Runner võib olla jagatud kogu serverile, ühe rühma projektidele või seotud ühe projektiga. Aadressil gitlab.com on jagatud runnerid kohe olemas, aga nende aeg on piiratud: tasuta kontol oli 2026. aastal 400 arvutusminutit kuus. Oma serveris tuleb runner ise paigaldada ja hooldada.
+
+Kursuse GitLabis on üks jagatud runner, mis käivitab iga töö konteineris ja võtab sildita tööd. Praktikumis on runner control'is ja seotud ainult sinu projektiga, sest sellel on SSH-võti web01 jaoks. Sellist runnerit teiste projektidega ei jagata: kes saab runneris töö käivitada, saab kasutada ka selle võtit.
 
 Rida `tags` töö kirjelduses ütleb, milline runner töö võtab. Töö sildiga `control` läheb runnerile, millel on sama silt.
 
@@ -212,6 +214,8 @@ pages:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 ```
+
+Artefakti kõrval on olemas ka **vahemälu** (`cache`). Vahemälu hoiab allalaaditud pakette, et järgmine käivitus oleks kiirem, ja töövoog peab õnnestuma ka ilma selleta. Artefakt on töö tulemus, mida järgmine töö vajab.
 
 Töö `build` ehitab dokumentatsiooni kausta `public` ja jätab selle artefaktina alles. Töö nimega `pages` on GitLabis eriline: kausta `public` sisu avaldatakse veebilehena. Seda teenust nimetatakse **GitLab Pages** ja see vastab GitHub Pagesile, kus on selle kursuse materjal. Reegel `rules` lubab avaldada ainult harust `main`, et lehel ei oleks pooleli oleva haru sisu.
 
@@ -318,6 +322,13 @@ Paroolid, tokenid ja võtmed ei lähe Giti, sest Giti ajaloost neid enam kätte 
 
 Kaitstud muutuja on põhjus, miks tootmise parool ei jõua suvalise haru töövoogu. Haru võib luua iga Developer, aga `main`-i jõuab ainult üle vaadatud kood.
 
+Tavalise väärtuse, mis ei ole saladus, võib kirjutada otse faili `.gitlab-ci.yml` võtme `variables` alla:
+
+```yaml
+variables:
+  KESKKOND: "test"
+```
+
 ### Muutujad, mille GitLab annab ise
 
 Osa muutujaid on igas töös olemas ilma, et keegi neid looks. Need on **eelmääratud muutujad** (predefined variables) ja nende nimi algab tähtedega `CI_`. Täielik loetelu on [GitLabi dokumentatsioonis](https://docs.gitlab.com/ci/variables/predefined_variables/).
@@ -371,7 +382,15 @@ Kursuse GitLabis ei ole image'ite register sisse lülitatud, seepärast on see n
 
 ## 7. Kui töövoog on punane
 
-Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi lõpus on käsk, mis ebaõnnestus, ja selle veateade.
+Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi lõpus on käsk, mis ebaõnnestus, ja selle veateade. Kõigepealt tasub aru saada, mis liiki viga see on.
+
+- **Konfiguratsioon**: GitLab ei saanud failist `.gitlab-ci.yml` aru ja töövoogu ei tekkinud. Faili saab kontrollida lehel **Build → Pipeline editor**.
+- **Runner**: töö ootab, sest ükski runner seda ei võta.
+- **Käsk**: mõni käsk lõppes veaga.
+- **Sõltuvus**: pakett, image või väline teenus ei olnud kättesaadav.
+- **Saladus**: muutuja puudub, on aegunud või on kaitstud ja töö käivitus kaitsmata harus.
+
+Roheline töövoog tähendab, et kirja pandud käsud õnnestusid. Seda, mida töövoog ei kontrolli, roheline värv ei tõesta.
 
 ??? note "Tabel 7.8. Sagedased põhjused"
     | Mida näed | Põhjus |
@@ -382,6 +401,21 @@ Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi l�
     | `Permission denied (publickey)` | runner töötab kasutajana, kellel ei ole serveri SSH-võtit |
     | muutuja on tühi | muutuja on kaitstud, aga töö käivitus harus, mis ei ole kaitstud |
 
+??? note "Tabel 7.9. Sagedasemad võtmed failis `.gitlab-ci.yml`"
+    | Võti | Milleks |
+    |---|---|
+    | `stages` | etappide järjekord |
+    | `stage` | millisesse etappi töö kuulub |
+    | `script` | käsud, mille töö käivitab |
+    | `image` | konteineri image, kus töö käivitub |
+    | `tags` | milline runner töö võtab |
+    | `rules` | millal töö käivitub |
+    | `artifacts` | töö tulemus, mis jääb alles |
+    | `cache` | allalaaditud paketid järgmise käivituse jaoks |
+    | `variables` | väärtused, mis ei ole saladused |
+    | `needs` | töö sõltub otse teisest tööst |
+    | `include` | töövoo osa võetakse teisest failist või projektist |
+
 ??? abstract "Kokkuvõte"
     - GitLab ühendab repositooriumid, ülevaatuse ja töövood ning seda saab pidada oma serveris.
     - Projektid on rühmades. Õigused antakse rühma tasemel ja need päranduvad alla.
@@ -390,6 +424,6 @@ Ava **Build → Pipelines**, vajuta töövoole ja siis punasele tööle. Logi l�
     - Muudatus jõuab `main`-i muudatustaotluse kaudu ja saladused on kaitstud muutujates.
 
 ??? info "Loe juurde"
-    - [GitLab CI/CD sissejuhatus](https://docs.gitlab.com/ci/).
+    - [GitLab CI/CD sissejuhatus](https://docs.gitlab.com/ci/) ja [esimene töövoog samm-sammult](https://docs.gitlab.com/ci/quick_start/).
     - [Rühmad](https://docs.gitlab.com/user/group/) ja [rollide õigused](https://docs.gitlab.com/user/permissions/).
     - [GitHub Actionsilt GitLab CI-le](https://docs.gitlab.com/ci/migration/github_actions/): mõistete vastavus näidetega.
