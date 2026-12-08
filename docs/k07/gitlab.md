@@ -7,7 +7,7 @@ tags:
 
 # Praktikum: server muutub ainult push'iga
 
-Täna paned GitLabi konveieri web01 seadistama: sina muudad koodi ja teed push'i, konveier kontrollib koodi ja käivitab Ansible'i.
+Täna paned GitLabi töövoo web01 seadistama: sina muudad koodi ja teed push'i, töövoog kontrollib koodi ja käivitab Ansible'i.
 
 **Edenemine:** laboritahvel <http://192.168.125.187:8093/> (VPN-iga).
 
@@ -15,21 +15,21 @@ Täna paned GitLabi konveieri web01 seadistama: sina muudad koodi ja teed push'i
     1. Oskad teha GitLabis projektist oma koopia ja klooni selle control'i.
     2. Oskad paigaldada GitLab Runneri ja registreerida selle oma projektile.
     3. Oskad kirjutada `.gitlab-ci.yml` faili, milles on kolm stage'i: lint, deploy ja check.
-    4. Oskad muuta serverit ainult push'iga ja näed, kuidas konveier vea enne serverit kinni peab.
+    4. Oskad muuta serverit ainult push'iga ja näed, kuidas töövoog vea enne serverit kinni peab.
     5. Oskad viia muudatuse serverisse merge request'i kaudu ja hoida väärtusi GitLabi muutujates.
 
 <figure markdown="span">
-  ![Sina teed git push, GitLab loeb faili .gitlab-ci.yml ja annab töö runnerile, mis töötab control'is sinu kasutajana. Runner käivitab järjest lint, deploy ja check; deploy ühendub SSH-ga web01-ga, kus on leht pordil 8081 ja tervitustekst](assets/k07_gitlab_konveier.svg)
-  <figcaption>Joonis 7.1. Push käivitab konveieri, runner control'is teeb kolm sammu ja deploy seadistab web01 (Talvik, 2026).</figcaption>
+  ![Sina teed git push, GitLab loeb faili .gitlab-ci.yml ja annab töö runnerile, mis töötab control'is sinu kasutajana. Runner käivitab järjest lint, deploy ja check; deploy ühendub SSH-ga web01-ga, kus on leht pordil 8081 ja tervitustekst](assets/k07_gitlab_töövoog.svg)
+  <figcaption>Joonis 7.1. Push käivitab töövoo, runner control'is teeb kolm sammu ja deploy seadistab web01 (Talvik, 2026).</figcaption>
 </figure>
 
-1\. kohtumisel tegid sama asja käsitsi, 2. kohtumisel Ansible'iga. Täna käivitab Ansible'i konveier: serverisse ei logi keegi käsitsi sisse, muudatus jõuab sinna ainult Giti kaudu.
+1\. kohtumisel tegid sama asja käsitsi, 2. kohtumisel Ansible'iga. Täna käivitab Ansible'i töövoog: serverisse ei logi keegi käsitsi sisse, muudatus jõuab sinna ainult Giti kaudu.
 
 Rida **Ennusta** tähendab, et enne käsku mõtled läbi, mis juhtub. Vastus on kokkuvolditud plokis.
 
 ## Osa 1 · Oma koopia ja esimene käsitsi käivitus
 
-Kõigepealt käivitad playbook'i ise. Siis tead, mida konveier hiljem sinu eest teeb.
+Kõigepealt käivitad playbook'i ise. Siis tead, mida töövoog hiljem sinu eest teeb.
 
 **Eesmärk:** projekt `k07-starter` on sinu GitLabi kontol ja control'is ning `ansible-playbook veeb.yml` paneb web01-le lehe.  
 **Kontroll:** `curl http://<web01 IP>:8081` näitab rida `Kohv on olemas.`.  
@@ -175,12 +175,12 @@ Ubuntu fail `~/.bash_logout` puhastab väljalogimisel ekraani. Runneri shell'is 
 mv ~/.bash_logout ~/.bash_logout.vana
 ```
 
-## Osa 3 · Konveier
+## Osa 3 · Töövoog
 
-Konveier on fail `.gitlab-ci.yml` projekti juurkaustas. **Stage** on konveieri etapp ja **job** on töö, mis etapis käivitub. Etapid käivituvad järjest: kui üks kukub, järgmisi ei käivitata.
+Töövoog on fail `.gitlab-ci.yml` projekti juurkaustas. **Stage** on töövoo etapp ja **job** on töö, mis etapis käivitub. Etapid käivituvad järjest: kui üks kukub, järgmisi ei käivitata.
 
-**Eesmärk:** konveieris on kolm etappi ja kõik on rohelised.  
-**Kontroll:** projektis **Build → Pipelines** on viimane konveier **Passed**.  
+**Eesmärk:** töövoos on kolm etappi ja kõik on rohelised.  
+**Kontroll:** projektis **Build → Pipelines** on viimane töövoog **Passed**.  
 **Kus:** control, kaust `~/kursus/k07-gitlab`.
 
 ### 3.1 Esimene etapp: lint
@@ -204,16 +204,16 @@ Konveier on fail `.gitlab-ci.yml` projekti juurkaustas. **Stage** on konveieri e
 
 ```bash
 git add .gitlab-ci.yml
-git commit -m "Konveier: lint"
+git commit -m "Töövoog: lint"
 git push
 ```
 
-Ava **Build → Pipelines** ja vajuta konveierile, seejärel tööle `lint`. Logis näed käske ja nende väljundit.
+Ava **Build → Pipelines** ja vajuta töövoole, seejärel tööle `lint`. Logis näed käske ja nende väljundit.
 
 ??? success "Oodatav tulemus"
-    Konveier on **Passed** ja töö `lint` logi lõpus on `Job succeeded`.
+    Töövoog on **Passed** ja töö `lint` logi lõpus on `Job succeeded`.
 
-??? warning "Kui konveier jääb olekusse `pending`"
+??? warning "Kui töövoog jääb olekusse `pending`"
     Ükski runner ei võta tööd. Kontrolli, et runneril on GitLabis silt `control` ja olek **Online** ning control'is `systemctl is-active gitlab-runner` on `active`.
 
 ### 3.2 Teine ja kolmas etapp: deploy ja check
@@ -249,7 +249,7 @@ Deploy käivitab sama playbook'i, mille osas 1 ise käivitasid. Check kontrollib
 
 ```bash
 git add .gitlab-ci.yml
-git commit -m "Konveier: deploy ja check"
+git commit -m "Töövoog: deploy ja check"
 git push
 ```
 
@@ -274,7 +274,7 @@ git commit -am "Kohv otsas"
 git push
 ```
 
-Oota, kuni konveier on roheline, ja vaata tulemust:
+Oota, kuni töövoog on roheline, ja vaata tulemust:
 
 ```bash
 curl http://<web01 IP>:8081
@@ -282,15 +282,15 @@ ssh <web01 IP> cat /etc/motd
 ```
 
 ??? success "Oodatav tulemus"
-    Leht näitab `Kohv on otsas. Teatas Ansible.` ja tervitustekst ütleb, et serverit seadistab konveier ja käsitsi muudatusi on 0.
+    Leht näitab `Kohv on otsas. Teatas Ansible.` ja tervitustekst ütleb, et seda serverit seadistab GitLab.
 
 ??? question "Kontrolli ennast"
     Kus on kirjas, mis tekst web01-l on, ja kes selle sinna pani?
 
     ??? success "Vastus"
-        Tekst on Gitis failis `veeb.yml`. Sinna pani selle konveier, mis käivitas Ansible'i. Giti ajaloost näed, kes ja millal teksti muutis.
+        Tekst on Gitis failis `veeb.yml`. Sinna pani selle töövoog, mis käivitas Ansible'i. Giti ajaloost näed, kes ja millal teksti muutis.
 
-## Osa 5 · Viga, mille konveier kinni peab
+## Osa 5 · Viga, mille töövoog kinni peab
 
 <figure markdown="span">
   ![Push katkise YAML-iga: lint on punane ja failed, deploy ja check on hallid skipped, web01-l jääb vana leht](assets/k07_gitlab_viga.svg)
@@ -321,14 +321,14 @@ git push
     ??? success "Vastus"
         `yamllint` näitab faili `veeb.yml` ja rida, kus sulg jäi kinni panemata, näiteks `syntax error: expected ',' or ']'`.
 
-Eemalda vigane rida, tee commit ja push. Konveier on jälle roheline.
+Eemalda vigane rida, tee commit ja push. Töövoog on jälle roheline.
 
 ## Osa 6 · Muudatus käib läbi merge request'i
 
-Ettevõttes ei saadeta muudatust otse harusse `main`, millest konveier serverit seadistab. Muudatus tehakse eraldi harus, konveier kontrollib seda ja teine inimene vaatab selle üle. Alles liitmine (**merge request**) viib muudatuse `main`-i ja sealt serverisse.
+Ettevõttes ei saadeta muudatust otse harusse `main`, millest töövoog serverit seadistab. Muudatus tehakse eraldi harus, töövoog kontrollib seda ja teine inimene vaatab selle üle. Alles liitmine (**merge request**) viib muudatuse `main`-i ja sealt serverisse.
 
-**Eesmärk:** harus käivitub ainult lint, pärast liitmist `main`-i teeb konveier ka deploy'i.  
-**Kontroll:** haru konveieris on üks töö `lint`, liitmise järel on lehel uus tekst.  
+**Eesmärk:** harus käivitub ainult lint, pärast liitmist `main`-i teeb töövoog ka deploy'i.  
+**Kontroll:** haru töövoos on üks töö `lint`, liitmise järel on lehel uus tekst.  
 **Kus:** control ja brauser.
 
 ### 6.1 Deploy ainult harust `main`
@@ -369,7 +369,7 @@ nano veeb.yml
         teade: "Kohv on keemas. Teatas Ansible."
     ```
 
-**Ennusta:** mitu tööd on selle haru konveieris ja mis tekst on pärast seda lehel?
+**Ennusta:** mitu tööd on selle haru töövoos ja mis tekst on pärast seda lehel?
 
 ```bash
 git commit -am "Kohv keemas"
@@ -377,14 +377,14 @@ git push -u origin uus-tekst
 ```
 
 ??? success "Vastus"
-    Haru konveieris on ainult `lint`. Leht näitab endiselt `Kohv on otsas. Teatas Ansible.`: muudatus on kontrollitud, aga serverisse see veel ei jõudnud.
+    Haru töövoos on ainult `lint`. Leht näitab endiselt `Kohv on otsas. Teatas Ansible.`: muudatus on kontrollitud, aga serverisse see veel ei jõudnud.
 
 ### 6.3 Merge request ja liitmine
 
-Push'i järel näitab GitLab projekti lehel nuppu **Create merge request**. Vajuta seda, kirjuta pealkiri ja vajuta **Create merge request**. Lehel on konveieri tulemus ja muudatus (**Changes**). Kui lint on roheline, vajuta **Merge**.
+Push'i järel näitab GitLab projekti lehel nuppu **Create merge request**. Vajuta seda, kirjuta pealkiri ja vajuta **Create merge request**. Lehel on töövoo tulemus ja muudatus (**Changes**). Kui lint on roheline, vajuta **Merge**.
 
 ??? success "Oodatav tulemus"
-    `main`-is käivitub uus konveier kolme tööga ja pärast seda näitab leht `Kohv on keemas. Teatas Ansible.`.
+    `main`-is käivitub uus töövoog kolme tööga ja pärast seda näitab leht `Kohv on keemas. Teatas Ansible.`.
 
 Too muudatus oma masinasse ja mine tagasi harule `main`:
 
@@ -397,19 +397,19 @@ git pull
     Kus näeb pärast, kes muudatuse tegi, kes selle heaks kiitis ja millal see serverisse jõudis?
 
     ??? success "Vastus"
-        Merge request'i lehel: seal on autor, liitja, kommentaarid ja konveieri tulemus. Konveieri logis on deploy'i aeg.
+        Merge request'i lehel: seal on autor, liitja, kommentaarid ja töövoo tulemus. Töövoo logis on deploy'i aeg.
 
 ## Osa 7 · Teade GitLabi muutujast
 
 Kõik väärtused ei pea olema koodis. GitLab hoiab projekti **muutujaid** (CI/CD variables) ja annab need tööle keskkonnamuutujatena. Nii saab väärtust muuta ilma koodi muutmata. Samamoodi hoitakse paroole ja tokeneid: need ei lähe Giti.
 
 **Eesmärk:** lehe tekst tuleb GitLabi muutujast `TEADE`.  
-**Kontroll:** muutuja muutmine ja konveieri käivitamine muudab lehte, kood jääb samaks.  
+**Kontroll:** muutuja muutmine ja töövoo käivitamine muudab lehte, kood jääb samaks.  
 **Kus:** brauser ja control.
 
 ### 7.1 Muutuja GitLabis
 
-Ava **Settings → CI/CD → Variables** ja vajuta **Add variable**. **Key** on `TEADE`, **Value** näiteks `Kohvimasin parandatud. Teatas konveier.` Linnuke **Protect variable** jääb alles: siis saavad muutuja ainult kaitstud harud, nagu `main`. Vajuta **Add variable**.
+Ava **Settings → CI/CD → Variables** ja vajuta **Add variable**. **Key** on `TEADE`, **Value** näiteks `Kohvimasin parandatud. Teatas töövoog.` Linnuke **Protect variable** jääb alles: siis saavad muutuja ainult kaitstud harud, nagu `main`. Vajuta **Add variable**.
 
 ### 7.2 Playbook loeb muutuja
 
@@ -431,16 +431,16 @@ git push
 ```
 
 ??? success "Oodatav tulemus"
-    Pärast konveierit näitab leht `Kohvimasin parandatud. Teatas konveier.`
+    Pärast töövoogu näitab leht `Kohvimasin parandatud. Teatas töövoog.`
 
-Muuda nüüd ainult muutujat: **Settings → CI/CD → Variables**, muutuja `TEADE` juures pliiats, uus väärtus näiteks `Kohv on jälle otsas. Teatas konveier.` Käivita konveier ilma koodi muutmata: **Build → Pipelines → New pipeline → Run pipeline**.
+Muuda nüüd ainult muutujat: **Settings → CI/CD → Variables**, muutuja `TEADE` juures pliiats, uus väärtus näiteks `Kohv on jälle otsas. Teatas töövoog.` Käivita töövoog ilma koodi muutmata: **Build → Pipelines → New pipeline → Run pipeline**.
 
 ??? success "Oodatav tulemus"
     Leht näitab uut teksti. Gitis ei muutunud midagi.
 
 ## Töö esitamine
 
-Projekti viimane konveier harus `main` on roheline, projektis on liidetud merge request ja web01 lehe tekst tuleb muutujast `TEADE`.
+Projekti viimane töövoog harus `main` on roheline, projektis on liidetud merge request ja web01 lehe tekst tuleb muutujast `TEADE`.
 
 ```bash
 git status
@@ -451,13 +451,54 @@ Tulemuse näeb koolitaja GitLabis sinu projekti all **Build → Pipelines**.
 
 ## Lisaülesanded
 
-??? example "1 · Konveieri märk README-s"
-    Ava **Settings → CI/CD → General pipelines → Pipeline status** ja kopeeri Markdowni rida README algusesse. Märk näitab, kas viimane konveier õnnestus.
+??? example "1 · Töövoo märk README-s"
+    Ava **Settings → CI/CD → General pipelines → Pipeline status** ja kopeeri Markdowni rida README algusesse. Märk näitab, kas viimane töövoog õnnestus.
 
 ??? example "2 · Merge request'i kinnitus"
-    Ava **Settings → Merge requests** ja märgi **Pipelines must succeed**. Nüüd ei saa liita merge request'i, mille konveier on punane. Proovi katkise YAML-iga harust.
+    Ava **Settings → Merge requests** ja märgi **Pipelines must succeed**. Nüüd ei saa liita merge request'i, mille töövoog on punane. Proovi katkise YAML-iga harust.
+
+??? example "3 · Oma kursuse repositoorium GitLabis"
+    Sama repositoorium võib olla korraga kahes kohas. Kaust `~/kursus` on seotud GitHubiga nime `origin` all. Siin lisad teise aadressi nimega `gitlab` ja GitLabi töövoog kontrollib 2. kohtumise Ansible'i koodi.
+
+    **Uus projekt.** Vajuta GitLabis üleval **+** ja vali **New project/repository**, siis **Create blank project**. Nimeks kirjuta `kursus` ja nimeruumiks vali oma kasutajanimi. Võta ära linnuke **Initialize repository with a README**, sest kood on juba olemas. Vajuta **Create project**.
+
+    **Runner.** Runner on seotud ühe projektiga, seepärast vajab uus projekt oma runnerit. Korda sammu 2.2 projektis `kursus`: silt on jälle `control` ja nimeks sobib `control-<kasutaja>-kursus`. Sammu 2.3 ei ole vaja korrata, sest teenus töötab juba õige kasutajana.
+
+    **Teine aadress ja töövoog.** Fail `.yamllint` tuleb starterist kaasa, et `yamllint` kasutaks samu reegleid.
+
+    ```bash
+    cd ~/kursus
+    git switch main
+    git remote add gitlab https://gitlab.lab.hkhk.lan/<kasutaja>/kursus.git
+    cp k07-gitlab/.yamllint .
+    nano .gitlab-ci.yml
+    ```
+
+    ```yaml
+    ---
+    stages: [lint]
+
+    default:
+      tags: [control]
+
+    lint:
+      stage: lint
+      script:
+        - yamllint k02-ansible
+        - cd k02-ansible && ansible-lint
+    ```
+
+    ```bash
+    git add .gitlab-ci.yml .yamllint
+    git commit -m "GitLabi töövoog: lint"
+    git push gitlab main
+    ```
+
+    Projektis `kursus` on **Build → Pipelines** all töövoog ühe tööga `lint`. Kui töö on punane, näitab logi faili ja rida. Paranda kood, tee commit ja käivita uuesti `git push gitlab main`.
+
+    Käsk `git push` ilma nimeta saadab koodi endiselt GitHubi.
 
 ??? info "Loe juurde"
-    - [GitLab CI/CD sissejuhatus](https://docs.gitlab.com/ci/): konveieri, etapi ja töö mõisted.
+    - [GitLab CI/CD sissejuhatus](https://docs.gitlab.com/ci/): töövoo, etapi ja töö mõisted.
     - [`.gitlab-ci.yml` võtmed](https://docs.gitlab.com/ci/yaml/).
     - [GitLab Runneri shell executor](https://docs.gitlab.com/runner/executors/shell/).

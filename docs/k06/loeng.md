@@ -31,7 +31,7 @@ Kui sama koodi muudab mitu inimest, tuleb nende muudatused kokku panna. Seda nim
 
 **Pidev integratsioon** (continuous integration, CI) pöörab selle ümber: iga muudatus ehitatakse ja kontrollitakse kohe, kui see repositooriumisse jõuab. Ehitus käib alati sama käsuga ja puhtas keskkonnas, mitte arendaja arvutis. Martin Fowler kirjeldab CI-d tavana, kus iga arendaja integreerib oma töö vähemalt kord päevas ja iga integratsiooni kontrollib automaatne ehitus ([Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html)). Viga, mis leitakse kümne minuti pärast, puudutab ühte commit'i.
 
-Töövooga näeb see välja nii: arendaja teeb push'i, GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond. Kõiki automaatseid samme koos nimetatakse **töövooks** (pipeline, varem ka konveier). Mõte on sama, mis 1. kohtumisel Ansible'iga: käsitsi tehtud sammud kirjutatakse koodiks, mida saab üle vaadata ja mis käib iga kord ühtemoodi.
+Töövooga näeb see välja nii: arendaja teeb push'i, GitHub ehitab ja kontrollib rakenduse uues virtuaalmasinas ning näitab tulemust commit'i juures. Iga sammu logi jääb alles ja tulemust näeb kogu meeskond. Kõiki automaatseid samme koos nimetatakse **töövooks** (pipeline, varem ka töövoog). Mõte on sama, mis 1. kohtumisel Ansible'iga: käsitsi tehtud sammud kirjutatakse koodiks, mida saab üle vaadata ja mis käib iga kord ühtemoodi.
 
 CI leiab vead, mida oma arvutis ei märka ([TalTech, pideva integratsiooni sissejuhatus](https://materials.pages.taltech.ee/icd0011/materials/build-tools/ci-cd)).
 

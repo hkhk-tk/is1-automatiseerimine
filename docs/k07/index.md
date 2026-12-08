@@ -5,7 +5,7 @@ tags:
 
 # Lõpetamine
 
-Viimasel kohtumisel paned GitLabi konveieri web01 seadistama, teed lõputesti ja saad lõpetada praktikumid, mis jäid pooleli. Koolitaja aitab kohapeal.
+Viimasel kohtumisel paned GitLabi töövoo web01 seadistama, teed lõputesti ja saad lõpetada praktikumid, mis jäid pooleli. Koolitaja aitab kohapeal.
 
 ## Lõpetamise tingimused
 
@@ -23,7 +23,7 @@ Viimasel kohtumisel paned GitLabi konveieri web01 seadistama, teed lõputesti ja
 | 4 | [OpenTofu Proxmoxis](../k04/lab.md) | tag `k04`, Classroom 50 |
 | 5 | [Kubernetes k3s-is](../k05/lab.md) | tag `k05`, Classroom 50 |
 | 6 | [AWS ja GitHub Actions](../k06/lab.md) | tag `k06`, Classroom 50 |
-| 7 | [GitLab CI](gitlab.md) | konveier GitLabis |
+| 7 | [GitLab CI](gitlab.md) | töövoog GitLabis |
 
 *Tabel 7.1. Praktikumid ja koht, kus tulemust näed.*
 
