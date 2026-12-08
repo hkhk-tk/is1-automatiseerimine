@@ -40,6 +40,39 @@ GitLab on veebirakendus, kus hoitakse Giti repositooriume ja tehakse nende ümbe
 ??? info "Taust"
     GitLab algas 2011. aastal avatud lähtekoodiga projektina. CI oli alguses eraldi rakendus ja alates 2015. aastast on see GitLabi osa. GitHub Actions tuli kõigile kasutajatele 2019. aastal.
 
+### Mis on GitLabi sees
+
+GitLab ei ole üks programm. See koosneb samadest osadest nagu 2. kohtumise rakendus Labori seis: veebiserver ees, rakendus keskel ning andmebaas, vahemälu ja järjekord taga. Kooli GitLabis töötavad kõik osad ühes virtuaalmasinas.
+
+<figure markdown="span">
+  ![GitLabi osad viies kihis. Kasutaja brauser ühendub HTTPS-iga Nginxiga ja Giti käsud SSH-ga GitLab Shelliga. Mõlemad suunavad päringu Workhorse'ile. Workhorse annab päringu veebirakendusele Puma, taustatööd teeb Sidekiq. Andmed on PostgreSQL-is, Redises ja Gitalys.](assets/k07_gitlab_arhitektuur.png){ width="820" }
+  <figcaption>Joonis 7.7. GitLabi osad. Allikas: Devopscube.</figcaption>
+</figure>
+
+??? note "Tabel 7.13. GitLabi osad ja nende vasted 2. kohtumise rakenduses"
+    | Osa | Mida see teeb | Labori seisus |
+    |---|---|---|
+    | Nginx | võtab vastu brauseri päringud | Nginx web01-s |
+    | GitLab Shell | võtab vastu Giti käsud, mis tulevad SSH-ga | puudub |
+    | Workhorse | vahendab suuri päringuid, näiteks `git push` ja failide üleslaadimine | puudub |
+    | Puma | käivitab GitLabi veebirakenduse | Tomcat app01-s |
+    | Sidekiq | teeb taustatöid, näiteks saadab e-kirju ja loob töövooge | järjekorra töötleja |
+    | PostgreSQL | hoiab kasutajaid, projekte, ülesandeid ja töövoogude andmeid | MariaDB db01-s |
+    | Redis | hoiab seansse, vahemälu ja taustatööde järjekorda | Memcached ja RabbitMQ |
+    | Gitaly | hoiab Giti repositooriume kettal | puudub |
+
+Runnerit joonisel ei ole, sest see ei ole GitLabi serveri osa. Runner töötab teises masinas ja küsib tööd HTTPS-i kaudu nagu brauser.
+
+??? question "Kontrolli ennast"
+    GitLabi veebileht avaneb, aga `git push` üle SSH ei tööta. Millisest osast alustad otsimist?
+
+    - A. PostgreSQL
+    - B. GitLab Shell
+    - C. Sidekiq
+
+    ??? success "Vastus"
+        B. Brauseri päringud tulevad Nginxi kaudu ja need töötavad. SSH-ga tulevad Giti käsud võtab vastu GitLab Shell.
+
 ## 2. Rühmad ja projektid
 
 ```mermaid
